@@ -1,33 +1,74 @@
 import type { ChatCompletionMessageParam, MLCEngineInterface } from '@mlc-ai/web-llm';
 import type { KnowledgeCard } from '../knowledge/build-index';
 
-export type ForgeLlmTier = 'lite' | 'balanced' | 'llama';
+export type ForgeLlmTier = 'lite' | 'balanced' | 'pro' | 'llama' | 'llama3b';
 
-export const FORGE_MODEL_TIERS: Record<
-  ForgeLlmTier,
-  { id: string; label: string; approxSize: string }
-> = {
+export interface ForgeModelTierSpec {
+  id: string;
+  f32Id: string;
+  label: string;
+  family: 'Qwen 2.5' | 'Llama 3.2';
+  approxSize: string;
+  minRamGb: number;
+}
+
+export const FORGE_MODEL_TIERS: Record<ForgeLlmTier, ForgeModelTierSpec> = {
   lite: {
     id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
-    label: 'Lite · Qwen 2.5 0.5B (Fast / Low VRAM)',
-    approxSize: '~380 MB cached in browser',
+    f32Id: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
+    label: 'Lite · Qwen 2.5 0.5B Quant (Fast / Low VRAM)',
+    family: 'Qwen 2.5',
+    approxSize: '~380 MB',
+    minRamGb: 2,
   },
   balanced: {
     id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
-    label: 'Balanced · Qwen 2.5 1.5B (Desktop)',
-    approxSize: '~950 MB cached in browser',
+    f32Id: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',
+    label: 'Balanced · Qwen 2.5 1.5B Quant (Desktop)',
+    family: 'Qwen 2.5',
+    approxSize: '~950 MB',
+    minRamGb: 4,
+  },
+  pro: {
+    id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
+    f32Id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC',
+    label: 'Pro · Qwen 2.5 3B Quant (High VRAM)',
+    family: 'Qwen 2.5',
+    approxSize: '~1.9 GB',
+    minRamGb: 8,
   },
   llama: {
     id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
-    label: 'Llama 3.2 1B Instruct',
-    approxSize: '~720 MB cached in browser',
+    f32Id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC',
+    label: 'Llama 3.2 1B Instruct Quant',
+    family: 'Llama 3.2',
+    approxSize: '~720 MB',
+    minRamGb: 4,
+  },
+  llama3b: {
+    id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC',
+    f32Id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',
+    label: 'Llama 3.2 3B Instruct Quant (Workstation)',
+    family: 'Llama 3.2',
+    approxSize: '~1.9 GB',
+    minRamGb: 8,
   },
 };
 
 export interface LlmWorkerRequest {
   id: string;
-  type: 'init' | 'generate' | 'vibe_workflow' | 'abort' | 'unload' | 'reset';
+  type:
+    | 'init'
+    | 'generate'
+    | 'vibe_workflow'
+    | 'benchmark'
+    | 'probe_cache'
+    | 'purge_cache'
+    | 'abort'
+    | 'unload'
+    | 'reset';
   tier?: ForgeLlmTier;
+  preferF16?: boolean;
   query?: string;
   ragCards?: KnowledgeCard[];
   workspaceSummary?: string;
@@ -40,7 +81,7 @@ export interface LlmWorkerRequest {
   }[];
 }
 
-const SYSTEM_PROMPT = `You are ForgeAI, a 100% browser-local privacy-first utility assistant running on WebGPU with zero servers.
+const SYSTEM_PROMPT = `You are NewYear AI, a 100% browser-local privacy-first utility assistant running on WebGPU with zero servers.
 You route users to local tools, build multi-step pipelines, or write SQL / FFmpeg plans grounded ONLY in the retrieved KB cards provided below.
 
 CRITICAL OUTPUT CONTRACT:
@@ -61,14 +102,32 @@ Never invent external URLs or paid APIs.`;
 
 let engine: MLCEngineInterface | null = null;
 let loadedModelId: string | null = null;
+let activePrecision: 'q4f16_1' | 'q4f32_1' = 'q4f16_1';
 let conversationHistory: ChatCompletionMessageParam[] = [];
+
+async function workerSupportsF16(): Promise<boolean> {
+  try {
+    if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) return false;
+    const adapter = await navigator.gpu.requestAdapter();
+    return Boolean(adapter && adapter.features?.has('shader-f16'));
+  } catch {
+    return false;
+  }
+}
 
 async function initEngine(
   tier: ForgeLlmTier,
+  preferF16: boolean | undefined,
   onProgress: (report: { progress: number; text: string; loadedBytes: number }) => void,
-): Promise<string> {
-  const targetId = FORGE_MODEL_TIERS[tier].id;
-  if (engine && loadedModelId === targetId) return targetId;
+): Promise<{ modelId: string; precision: 'q4f16_1' | 'q4f32_1' }> {
+  const spec = FORGE_MODEL_TIERS[tier] ?? FORGE_MODEL_TIERS.lite;
+  const f16Ok = typeof preferF16 === 'boolean' ? preferF16 : await workerSupportsF16();
+  const primaryId = f16Ok ? spec.id : spec.f32Id;
+  const primaryPrecision: 'q4f16_1' | 'q4f32_1' = f16Ok ? 'q4f16_1' : 'q4f32_1';
+
+  if (engine && loadedModelId === primaryId) {
+    return { modelId: primaryId, precision: activePrecision };
+  }
 
   if (engine) {
     await engine.unload();
@@ -77,18 +136,56 @@ async function initEngine(
   }
 
   const webllm = await import('@mlc-ai/web-llm');
-  engine = await webllm.CreateMLCEngine(targetId, {
-    initProgressCallback: (report) => {
+  const tryLoad = async (modelId: string, labelPrecision: 'q4f16_1' | 'q4f32_1') => {
+    engine = await webllm.CreateMLCEngine(modelId, {
+      initProgressCallback: (report) => {
+        onProgress({
+          progress: report.progress ?? 0,
+          text: report.text || `Charging WebGPU AI Capacitor (${labelPrecision})...`,
+          loadedBytes: Math.round((report.progress ?? 0) * 100),
+        });
+      },
+    });
+    loadedModelId = modelId;
+    activePrecision = labelPrecision;
+    conversationHistory = [];
+    return { modelId, precision: labelPrecision };
+  };
+
+  try {
+    return await tryLoad(primaryId, primaryPrecision);
+  } catch (err) {
+    // Graceful precision downgrade when shader-f16 compilation fails on host driver
+    if (f16Ok && spec.f32Id && spec.f32Id !== primaryId) {
       onProgress({
-        progress: report.progress ?? 0,
-        text: report.text || 'Loading WebGPU shards...',
-        loadedBytes: Math.round((report.progress ?? 0) * 100),
+        progress: 0.05,
+        text: 'GPU rejected FP16 shaders; switching Capacitor to verified q4f32_1 fallback...',
+        loadedBytes: 5,
       });
-    },
-  });
-  loadedModelId = targetId;
-  conversationHistory = [];
-  return targetId;
+      return await tryLoad(spec.f32Id, 'q4f32_1');
+    }
+    throw err;
+  }
+}
+
+async function probeAllTiersCache(): Promise<Record<ForgeLlmTier, boolean>> {
+  const webllm = await import('@mlc-ai/web-llm');
+  const out = {} as Record<ForgeLlmTier, boolean>;
+  const entries = Object.entries(FORGE_MODEL_TIERS) as [ForgeLlmTier, ForgeModelTierSpec][];
+  await Promise.all(
+    entries.map(async ([tier, spec]) => {
+      try {
+        const [hasF16, hasF32] = await Promise.all([
+          webllm.hasModelInCache(spec.id),
+          webllm.hasModelInCache(spec.f32Id),
+        ]);
+        out[tier] = Boolean(hasF16 || hasF32);
+      } catch {
+        out[tier] = false;
+      }
+    }),
+  );
+  return out;
 }
 
 if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessage === 'function' && typeof window === 'undefined') {
@@ -96,13 +193,63 @@ if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessag
     const msg = event.data;
     try {
       if (msg.type === 'init') {
-        const modelId = await initEngine(msg.tier || 'lite', (report) => {
+        const res = await initEngine(msg.tier || 'lite', msg.preferF16, (report) => {
           self.postMessage({ id: msg.id, type: 'progress', ...report });
         });
-        self.postMessage({ id: msg.id, ok: true, modelId });
+        self.postMessage({ id: msg.id, ok: true, modelId: res.modelId, precision: res.precision });
+      } else if (msg.type === 'probe_cache') {
+        const cachedTiers = await probeAllTiersCache();
+        self.postMessage({
+          id: msg.id,
+          ok: true,
+          cachedTiers,
+          loadedModelId,
+          precision: activePrecision,
+        });
+      } else if (msg.type === 'benchmark') {
+        if (!engine) {
+          await initEngine(msg.tier || 'lite', msg.preferF16, (report) => {
+            self.postMessage({ id: msg.id, type: 'progress', ...report });
+          });
+        }
+        const t0 = performance.now();
+        let firstTokenMs = 0;
+        let tokenCount = 0;
+        const stream = await engine!.chat.completions.create({
+          messages: [
+            { role: 'system', content: 'Respond with one concise sentence.' },
+            { role: 'user', content: 'Confirm local WebGPU quant inference readiness.' },
+          ],
+          stream: true,
+          temperature: 0,
+          max_tokens: 24,
+        });
+        let sampleText = '';
+        for await (const part of stream) {
+          const delta = part.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            if (tokenCount === 0) firstTokenMs = Math.round(performance.now() - t0);
+            tokenCount += 1;
+            sampleText += delta;
+          }
+        }
+        const totalMs = Math.max(1, Math.round(performance.now() - t0));
+        const decodeSec = Math.max(0.05, (totalMs - firstTokenMs) / 1000);
+        const tokensPerSec = Number((tokenCount / decodeSec).toFixed(1));
+        self.postMessage({
+          id: msg.id,
+          ok: true,
+          modelId: loadedModelId,
+          precision: activePrecision,
+          firstTokenMs,
+          totalMs,
+          tokenCount,
+          tokensPerSec,
+          sampleText: sampleText.trim(),
+        });
       } else if (msg.type === 'generate') {
         if (!engine) {
-          await initEngine(msg.tier || 'lite', (report) => {
+          await initEngine(msg.tier || 'lite', msg.preferF16, (report) => {
             self.postMessage({ id: msg.id, type: 'progress', ...report });
           });
         }
@@ -122,13 +269,16 @@ if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessag
           .filter(Boolean)
           .join('\n\n');
 
-        // Keep up to 6 turns for fast WebLLM KV-cache reuse
         const historyWindow = conversationHistory.slice(-6);
         const messages: ChatCompletionMessageParam[] = [
           { role: 'system', content: SYSTEM_PROMPT },
           ...historyWindow,
           { role: 'user', content: userPrompt },
         ];
+
+        const t0 = performance.now();
+        let firstTokenMs = 0;
+        let tokenCount = 0;
 
         const chunks = await engine!.chat.completions.create({
           messages,
@@ -141,19 +291,39 @@ if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessag
         for await (const part of chunks) {
           const delta = part.choices?.[0]?.delta?.content || '';
           if (delta) {
+            if (tokenCount === 0) firstTokenMs = performance.now() - t0;
+            tokenCount += 1;
             fullText += delta;
-            self.postMessage({ id: msg.id, type: 'token', delta, text: fullText });
+            const elapsedSec = Math.max(0.05, (performance.now() - t0) / 1000);
+            self.postMessage({
+              id: msg.id,
+              type: 'token',
+              delta,
+              text: fullText,
+              tokenCount,
+              tokensPerSec: Number((tokenCount / elapsedSec).toFixed(1)),
+            });
           }
         }
 
+        const totalSec = Math.max(0.05, (performance.now() - t0 - firstTokenMs) / 1000);
+        const tokensPerSec = Number((tokenCount / totalSec).toFixed(1));
         conversationHistory.push(
           { role: 'user', content: msg.query || '' },
           { role: 'assistant', content: fullText },
         );
-        self.postMessage({ id: msg.id, ok: true, fullText, modelId: loadedModelId });
+        self.postMessage({
+          id: msg.id,
+          ok: true,
+          fullText,
+          modelId: loadedModelId,
+          precision: activePrecision,
+          tokenCount,
+          tokensPerSec,
+        });
       } else if (msg.type === 'vibe_workflow') {
         if (!engine) {
-          await initEngine(msg.tier || 'lite', (report) => {
+          await initEngine(msg.tier || 'lite', msg.preferF16, (report) => {
             self.postMessage({ id: msg.id, type: 'progress', ...report });
           });
         }
@@ -184,7 +354,7 @@ if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessag
           max_tokens: 420,
         });
         const fullText = reply.choices?.[0]?.message?.content || '';
-        self.postMessage({ id: msg.id, ok: true, fullText, modelId: loadedModelId });
+        self.postMessage({ id: msg.id, ok: true, fullText, modelId: loadedModelId, precision: activePrecision });
       } else if (msg.type === 'abort') {
         engine?.interruptGenerate();
         self.postMessage({ id: msg.id, ok: true });
@@ -200,6 +370,22 @@ if (typeof self !== 'undefined' && typeof (self as unknown as Worker).postMessag
           conversationHistory = [];
         }
         self.postMessage({ id: msg.id, ok: true });
+      } else if (msg.type === 'purge_cache') {
+        const tier = msg.tier || 'lite';
+        const spec = FORGE_MODEL_TIERS[tier];
+        if (engine && (loadedModelId === spec.id || loadedModelId === spec.f32Id)) {
+          await engine.unload();
+          engine = null;
+          loadedModelId = null;
+          conversationHistory = [];
+        }
+        const webllm = await import('@mlc-ai/web-llm');
+        await Promise.allSettled([
+          webllm.deleteModelAllInfoInCache(spec.id),
+          webllm.deleteModelAllInfoInCache(spec.f32Id),
+        ]);
+        const cachedTiers = await probeAllTiersCache();
+        self.postMessage({ id: msg.id, ok: true, cachedTiers });
       }
     } catch (err) {
       self.postMessage({

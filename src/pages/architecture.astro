@@ -1,0 +1,660 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { CATEGORIES_META, TOOLS_MANIFEST } from '@/registry/tools.manifest';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+
+interface ArchitectureNode {
+  code: string;
+  title: string;
+  modulePath: string;
+  detail: string;
+}
+
+const PILLARS: {
+  id: string;
+  badge: string;
+  title: string;
+  range: string;
+  summary: string;
+  nodes: ArchitectureNode[];
+}[] = [
+  {
+    id: 'ingress',
+    badge: 'Layer 1 · Edge & Zero-Copy Ingest',
+    title: 'Static CDN Delivery to Local Memory',
+    range: 'A -> D',
+    summary:
+      'Every HTML route, Web Worker chunk, and PWA asset ships as immutable static output. Once opened, files move straight into local ArrayBuffers via zero-copy pointers—never touching a remote API.',
+    nodes: [
+      {
+        code: 'A',
+        title: 'Astro Static Edge Compiler',
+        modulePath: 'astro.config.mjs · 660+ routes',
+        detail:
+          'Pre-renders all 609 tool workspaces, 14 hub directories, recipes, and 23 SEO/AIO articles at build time with zero server runtime.',
+      },
+      {
+        code: 'B',
+        title: 'Selective COOP/COEP & Hardened CSP',
+        modulePath: 'public/_headers',
+        detail:
+          'Activates credentialless cross-origin isolation on DuckDB/FFmpeg/Whisper routes for SharedArrayBuffer while keeping third-party frames blocked.',
+      },
+      {
+        code: 'C',
+        title: 'Service Worker Offline Shell',
+        modulePath: 'public/sw.js · newyear-shell-v2',
+        detail:
+          'Caches the workspace shell, CSS design tokens, and static manifests locally so tools stay operable inside airplane mode.',
+      },
+      {
+        code: 'D',
+        title: 'OmniDrop Zero-Copy File Ingest',
+        modulePath: 'src/components/workspace/OmniDropZone.tsx',
+        detail:
+          'Reads magic bytes client-side, classifies file MIME types accurately, and detaches raw ArrayBuffers across postMessage Transferables without cloning RAM.',
+      },
+    ],
+  },
+  {
+    id: 'cpu-rack',
+    badge: 'Layer 2 · Multi-Lane CPU Worker Rack',
+    title: 'Parallel WebAssembly & Canvas Compute',
+    range: 'E -> J',
+    summary:
+      'Heavy file codecs and analytical queries are never run on the UI main thread. An adaptive CPU Rack schedules jobs round-robin across up to 4 isolated Web Worker lanes.',
+    nodes: [
+      {
+        code: 'E',
+        title: 'Adaptive CPU Rack Pool',
+        modulePath: 'src/workers/worker-client.ts',
+        detail:
+          'Scales Web Worker compute lanes to navigator.hardwareConcurrency (2–4 lanes) with Transferable ArrayBuffers, cancellation signals, and 90s idle reaping.',
+      },
+      {
+        code: 'F',
+        title: 'Pure-Client PDF Engine',
+        modulePath: 'src/engines/pdf-engine.ts',
+        detail:
+          'Executes pdf-lib structural rewrites, compression, permanent black-box redaction, splitting, and watermarks purely inside local memory.',
+      },
+      {
+        code: 'G',
+        title: 'DuckDB-WASM Columnar OLAP',
+        modulePath: 'src/engines/heavy-wasm-engine.ts',
+        detail:
+          'Mounts 100MB+ CSV, Parquet, and JSON exports into DuckDB-WASM inside an isolated worker, enforced by a read-only SELECT AST/regex guard.',
+      },
+      {
+        code: 'H',
+        title: 'FFmpeg.wasm & WebCodecs Studio',
+        modulePath: 'src/engines/heavy-wasm-engine.ts',
+        detail:
+          'Converts natural-language intents into deterministic FFmpeg trim, remux, bitrate, and audio extraction plans executing inside local WASM memory.',
+      },
+      {
+        code: 'I',
+        title: 'Tesseract.js Offline LSTM OCR',
+        modulePath: 'src/engines/heavy-wasm-engine.ts',
+        detail:
+          'Runs client-side optical character recognition over sensitive receipts, invoices, and scanned PDFs without sending a pixel to external APIs.',
+      },
+      {
+        code: 'J',
+        title: 'Hardware Capability & Batch Guard',
+        modulePath: 'src/utils/hardware-probe.ts',
+        detail:
+          'Inspects RAM, CPU cores, and SharedArrayBuffer availability upfront to bound maximum batch sizes cleanly per device class (150–500 MB).',
+      },
+    ],
+  },
+  {
+    id: 'ai-capacitor',
+    badge: 'Layer 3 · WebGPU AI Capacitor & Hybrid RAG',
+    title: 'Quantized Qwen 2.5 / Llama 3.2 + Vector Search',
+    range: 'K -> Q',
+    summary:
+      'Instead of decorative UI badges, our backend probes adapter limits and shader-f16 precision, caches quant weights inside the browser Capacitor, and fuses BM25 + q8 neural vectors.',
+    nodes: [
+      {
+        code: 'K',
+        title: 'WebGPU Adapter & Limits Probe',
+        modulePath: 'src/ai/orchestrator/forgeai-client.ts',
+        detail:
+          'Requests high-performance navigator.gpu adapter, reading vendor, architecture, shader-f16 feature bit, maxBufferSizeMB, and storage quota.',
+      },
+      {
+        code: 'L',
+        title: 'Automatic q4f16_1 ⇄ q4f32_1 Precision Router',
+        modulePath: 'src/ai/workers/llm.worker.ts',
+        detail:
+          'Routes shader-f16 GPUs to 4-bit FP16 MLC engines and automatically downgrades to verified q4f32_1 shaders if host drivers reject FP16.',
+      },
+      {
+        code: 'M',
+        title: 'Browser AI Capacitor (Qwen 2.5 & Llama 3.2)',
+        modulePath: '@mlc-ai/web-llm · 0.5B to 3B Quant',
+        detail:
+          'Stores model weight shards in persistent Cache Storage / IndexedDB, exposes live tok/s GPU benchmarks, mid-stream abort, KV reset, and cache purging.',
+      },
+      {
+        code: 'N',
+        title: 'MiniSearch BM25 Instant Index',
+        modulePath: 'src/ai/workers/rag.worker.ts',
+        detail:
+          'Indexes all 609+ local tool cards, triggers, and ports immediately on load with boosted fuzzy matching so routing completes in <5ms.',
+      },
+      {
+        code: 'O',
+        title: 'Transformers.js q8 Neural Embeddings',
+        modulePath: 'Xenova/all-MiniLM-L6-v2 · IndexedDB',
+        detail:
+          'Computes 384-dimension normalized vectors client-side and persists card embeddings in IndexedDB for instant offline semantic retrieval.',
+      },
+      {
+        code: 'P',
+        title: 'Chunked File Hybrid RAG',
+        modulePath: 'src/engines/local-rag-engine.ts',
+        detail:
+          'Splits dropped PDFs, CSVs, and code files into local chunks inside RAM and cites exact chunk excerpts alongside KB retrieval hits.',
+      },
+      {
+        code: 'Q',
+        title: 'Strict Zod Action Contract Router',
+        modulePath: 'src/ai/orchestrator/action-router.ts',
+        detail:
+          'Validates every model JSON emission (OPEN_TOOL, BUILD_PIPELINE, GENERATE_SQL, GENERATE_FFMPEG_PLAN) via Zod with deterministic fallback.',
+      },
+    ],
+  },
+  {
+    id: 'isolation',
+    badge: 'Layer 4 · Recipes, Crypto Vaults & Zero-Egress Proof',
+    title: 'Composable Pipelines & Verifiable Privacy',
+    range: 'R -> Z',
+    summary:
+      'Individual tools chain together cleanly through strict input/output type contracts, share via static URL fragments, encrypt via WebCrypto, and leave DevTools Network pinned at zero uploads.',
+    nodes: [
+      {
+        code: 'R',
+        title: 'Fresh Recipes #r= URL Fragment Compiler',
+        modulePath: 'src/components/VibeDashboard.tsx',
+        detail:
+          'Serializes multi-step tool DAG pipelines into base64url URL fragments (#r=...) so entire workflows share via link with zero database rows.',
+      },
+      {
+        code: 'S',
+        title: 'MIME & Port Compatibility Graph',
+        modulePath: 'src/ai/tool-ports.ts',
+        detail:
+          'Enforces acceptedInputs and outputType compatibility across chained tools (e.g., HEIC -> JPG -> Strip EXIF -> Compress WebP).',
+      },
+      {
+        code: 'T',
+        title: 'AES-256-GCM .forgevault Encryption',
+        modulePath: 'src/engines/crypto-archive-engine.ts',
+        detail:
+          'Derives keys via PBKDF2-SHA256 (310,000 iterations) with hardware CSPRNG salts and IVs to produce portable encrypted workspace vaults.',
+      },
+      {
+        code: 'U',
+        title: 'Binary EXIF, GPS & XMP Scrubber',
+        modulePath: 'src/engines/image-engine.ts',
+        detail:
+          'Strips latitude/longitude, camera serials, and XML document trails offline via canvas re-encoding and segment removal.',
+      },
+      {
+        code: 'V',
+        title: 'AI Prompt Secret & PII Anonymizer',
+        modulePath: 'src/engines/newyear-extra-tools.ts',
+        detail:
+          'Detects and masks API tokens, internal URLs, private keys, and personal emails locally before prompts leave internal workflows.',
+      },
+      {
+        code: 'W',
+        title: 'Sandboxed Monetization Frame Isolation',
+        modulePath: 'src/components/workspace/AdSlotFrame.tsx',
+        detail:
+          'Keeps monetization containers strictly separated with zero access to dropped files, IndexedDB stores, or worker RAM.',
+      },
+      {
+        code: 'X',
+        title: 'SPDX Open-Source Supply Chain Gate',
+        modulePath: 'scripts/spdx-audit.mjs · 800 pkgs',
+        detail:
+          'Audits every locked dependency at build time to enforce zero AGPL/GPL/SSPL copyleft taint across all 800 NPM packages.',
+      },
+      {
+        code: 'Y',
+        title: 'Instant Zero-Watermark Blob Export',
+        modulePath: 'src/state/workspace.store.ts',
+        detail:
+          'Emits downloadable Blob/File objects straight from RAM with zero queues, zero account prompts, and zero usage meters—free forever.',
+      },
+      {
+        code: 'Z',
+        title: 'Automated E2E Zero-Upload Assertion',
+        modulePath: 'tests/e2e/zero-upload.spec.ts',
+        detail:
+          'Playwright monitors outbound network requests on tool execution and fails CI immediately if any non-local upload occurs.',
+      },
+    ],
+  },
+];
+
+const UNIQUE_COMPARISON = [
+  {
+    dimension: 'Where Files Are Processed',
+    legacy: 'Uploaded over HTTPS to remote EC2/Lambda workers & temp S3 buckets.',
+    ours: 'Strictly inside your browser RAM, Web Workers, WASM, and WebGPU VRAM (0.00 Bytes sent).',
+  },
+  {
+    dimension: 'AI Inference Hardware Model',
+    legacy: 'Metered per-token cloud APIs behind login walls and credit caps.',
+    ours: 'Adaptive CPU Rack + WebGPU AI Capacitor running Qwen 2.5 & Llama 3.2 locally.',
+  },
+  {
+    dimension: 'Driver & Device Resilience',
+    legacy: 'Crashes or stalls when GPU drivers lack FP16 or servers rate-limit.',
+    ours: 'Auto-probes shader-f16, seamlessly falls back q4f16_1 -> q4f32_1 -> CPU MiniSearch RAG.',
+  },
+  {
+    dimension: 'Multi-Step Automation Sharing',
+    legacy: 'Proprietary workspace JSON locked inside paid SaaS team seats.',
+    ours: 'Stateless #r= URL-fragment DAG pipelines executable by anyone in 1 click.',
+  },
+  {
+    dimension: 'Privacy Verification Model',
+    legacy: '"Trust our policy — files deleted after 1 hour" banners.',
+    ours: 'Zero-upload architecture provable live in DevTools Network tab & Playwright E2E.',
+  },
+  {
+    dimension: 'Pricing & Access',
+    legacy: '3-file daily caps, watermarks, forced email sign-up, monthly subscriptions.',
+    ours: '100% Free forever for everyone worldwide across all 609+ tools.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: 'Point A to Point Z Architecture: How newyear.date Runs 609+ Tools & Local WebGPU AI',
+    description:
+      'Complete A-to-Z technical blueprint and mind map of newyear.date: Astro static edge delivery, multi-lane CPU Worker Rack, WebGPU Quant 2.5 / Llama 3.2 AI Capacitor, Offline Hybrid RAG, and verifiable zero-upload privacy.',
+    url: `${PRIMARY_ORIGIN}/architecture`,
+    author: {
+      '@type': 'Organization',
+      name: 'VMS Productions',
+      url: PRIMARY_ORIGIN,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'newyear.date',
+      url: PRIMARY_ORIGIN,
+    },
+    dateModified: '2026-12-17',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      { '@type': 'ListItem', position: 2, name: 'Architecture (A-Z)', item: `${PRIMARY_ORIGIN}/architecture` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="System Architecture A-to-Z & Mind Map | newyear.date"
+  description="Full A-to-Z graphical mind map of newyear.date: Astro edge delivery, multi-lane CPU Worker Rack, WebGPU Qwen 2.5 / Llama AI Capacitor, Hybrid RAG, and 0.00 Bytes zero-upload execution."
+  jsonLd={jsonLd}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="architecture" />
+
+    <main id="main-content" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;">
+      <!-- 1. Architectural Hero -->
+      <section class="landing-hero" style="padding:36px 30px;gap:14px;">
+        <span class="format-chip" style="color:var(--hint);border-color:var(--hint-soft);">
+          Technical Blueprint · Point A → Point Z
+        </span>
+        <h1 style="margin:0;font-size:clamp(1.85rem,3.8vw,2.65rem);font-weight:800;letter-spacing:-0.03em;">
+          The A-to-Z Architecture Behind{' '}
+          <span class="cursive-accent">0.00 Bytes Uploaded.</span>
+        </h1>
+        <p style="margin:0;max-width:720px;color:var(--text-secondary);font-size:0.95rem;line-height:1.6;">
+          Most online file converters rent server GPUs and throttle users with paywalls.{' '}
+          <strong>newyear.date</strong> compiles {TOOLS_MANIFEST.length}+ utilities across {CATEGORIES_META.length} hubs into a
+          sovereign browser workstation driven by an adaptive <strong>CPU Worker Rack</strong>, a{' '}
+          <strong>WebGPU Qwen 2.5 / Llama 3.2 AI Capacitor</strong>, and an <strong>Offline Hybrid RAG</strong> engine—all 100% free forever.
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:4px;">
+          <a href="/studio" class="pill-btn-primary" style="text-decoration:none;height:40px;padding:0 18px;">
+            Launch Spatial Studio →
+          </a>
+          <a href="/features" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Explore All 14 Hubs
+          </a>
+          <a href="/blog" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Engineering Playbooks
+          </a>
+        </div>
+      </section>
+
+      <!-- 2. Live Browser CPU Rack & WebGPU AI Capacitor Telemetry Probe -->
+      <section
+        aria-label="Live browser hardware and AI capacitor probe"
+        style="width:min(1120px,100%);padding:20px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.75);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:12px;"
+      >
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <span class="format-chip" style="color:var(--hint);">Live Client Probe</span>
+            <h2 style="margin:6px 0 0;font-size:1.12rem;font-weight:700;">
+              Your Browser&apos;s Live CPU Rack &amp; WebGPU AI Capacitor Status
+            </h2>
+          </div>
+          <a href="/studio" class="pill-btn" style="text-decoration:none;font-size:0.78rem;">
+            Test Live in NewYear AI Drawer →
+          </a>
+        </div>
+
+        <div class="spatial-bento-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));">
+          <div class="spatial-bento-card" style="padding:14px 16px;gap:4px;background:var(--bg-elevated);">
+            <span class="mono" style="font-size:0.68rem;color:var(--hint);font-weight:600;">CPU WORKER RACK</span>
+            <strong id="arch-cpu-val" style="font-size:0.98rem;">Probing cores...</strong>
+            <span id="arch-cpu-sub" style="font-size:0.75rem;color:var(--text-secondary);">Transferable lanes</span>
+          </div>
+          <div class="spatial-bento-card" style="padding:14px 16px;gap:4px;background:var(--bg-elevated);">
+            <span class="mono" style="font-size:0.68rem;color:var(--hint);font-weight:600;">WEBGPU ADAPTER</span>
+            <strong id="arch-gpu-val" style="font-size:0.98rem;">Probing adapter...</strong>
+            <span id="arch-gpu-sub" style="font-size:0.75rem;color:var(--text-secondary);">WGSL compute readiness</span>
+          </div>
+          <div class="spatial-bento-card" style="padding:14px 16px;gap:4px;background:var(--bg-elevated);">
+            <span class="mono" style="font-size:0.68rem;color:var(--hint);font-weight:600;">QUANT PRECISION</span>
+            <strong id="arch-quant-val" style="font-size:0.98rem;">Checking shader-f16...</strong>
+            <span id="arch-quant-sub" style="font-size:0.75rem;color:var(--text-secondary);">Qwen 2.5 / Llama 3.2</span>
+          </div>
+          <div class="spatial-bento-card" style="padding:14px 16px;gap:4px;background:var(--bg-elevated);">
+            <span class="mono" style="font-size:0.68rem;color:var(--hint);font-weight:600;">AI CAPACITOR CACHE</span>
+            <strong id="arch-cap-val" style="font-size:0.98rem;">Inspecting quota...</strong>
+            <span id="arch-cap-sub" style="font-size:0.75rem;color:var(--text-secondary);">IndexedDB &amp; Cache API</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Graphical Point A -> Point Z Mind Map SVG -->
+      <section
+        aria-label="Graphical Point A to Point Z System Mind Map"
+        style="width:min(1120px,100%);padding:22px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.75);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
+      >
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;font-size:1.18rem;font-weight:700;">
+            Graphical System Mind Map{' '}
+            <span class="font-cursive" style="font-size:1.35rem;">(Point A → Point Z)</span>
+          </h2>
+          <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">
+            100% Client Execution · 4 Architectural Quadrants · 26 Nodes
+          </span>
+        </div>
+
+        <div
+          style="width:100%;overflow-x:auto;border-radius:16px;background:var(--bg-elevated);border:1px solid var(--border-subtle);padding:12px;"
+        >
+          <svg
+            viewBox="0 0 1120 640"
+            width="100%"
+            role="img"
+            aria-label="Mind map connecting Astro edge delivery, CPU Worker Rack, WebGPU Qwen 2.5 and Llama 3.2 AI Capacitor, and Zero-Upload Crypto Output"
+            style="min-width:780px;height:auto;display:block;"
+          >
+            <defs>
+              <linearGradient id="arch-hub-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#D62436" />
+                <stop offset="100%" stop-color="#8B111E" />
+              </linearGradient>
+              <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C2B" opacity="0.7" />
+              </marker>
+            </defs>
+
+            <!-- Mind Map Branch Connectors -->
+            <path d="M 560 280 C 420 260, 360 155, 290 135" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
+            <path d="M 560 350 C 420 375, 360 475, 290 495" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
+            <path d="M 560 280 C 700 260, 760 155, 830 135" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
+            <path d="M 560 350 C 700 375, 760 475, 830 495" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
+
+            <!-- Horizontal Bus Spine -->
+            <line x1="290" y1="318" x2="830" y2="318" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="6 6" stroke-width="1.5" />
+
+            <!-- Quadrant 1 (Top-Left): A-D Ingress -->
+            <g transform="translate(24,24)">
+              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
+              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT I · POINT A → D</text>
+              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">Edge Static &amp; Zero-Copy Ingest</text>
+              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">A · Astro SSG (661 Static HTML Routes)</text>
+              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">B · COOP/COEP + Ad-Isolated Strict CSP</text>
+              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">C · Service Worker Cache (/sw.js Offline)</text>
+              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">D · OmniDrop Magic Bytes + ArrayBuffer</text>
+            </g>
+
+            <!-- Quadrant 2 (Bottom-Left): E-J CPU Rack -->
+            <g transform="translate(24,398)">
+              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
+              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT II · POINT E → J</text>
+              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">Multi-Lane CPU Worker Rack</text>
+              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">E · Adaptive 2–4 Lane Worker Scheduler</text>
+              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">F · pdf-lib + Canvas Binary PDF Suite</text>
+              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">G · DuckDB-WASM Columnar OLAP Studio</text>
+              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">H–J · FFmpeg.wasm · Tesseract OCR · Guard</text>
+            </g>
+
+            <!-- Quadrant 3 (Top-Right): K-Q WebGPU AI Capacitor -->
+            <g transform="translate(766,24)">
+              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
+              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT III · POINT K → Q</text>
+              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">WebGPU AI Capacitor &amp; RAG</text>
+              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">K–L · GPU Probe &amp; q4f16_1 ⇄ q4f32_1 Route</text>
+              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">M · Qwen 2.5 (0.5–3B) &amp; Llama 3.2 Weights</text>
+              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">N–P · MiniSearch + q8 Neural Vector RAG</text>
+              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
+              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">Q · Zod Tool/SQL/FFmpeg Action Router</text>
+            </g>
+
+            <!-- Quadrant 4 (Bottom-Right): R-Z DAG, Crypto & Verification -->
+            <g transform="translate(766,398)">
+              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
+              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT IV · POINT R → Z</text>
+              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">DAG Recipes, Crypto &amp; Proof</text>
+              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">R–S · #r= Fragment DAG + Type Port Graph</text>
+              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">T–V · AES-256 Vault · EXIF/Secret Scrubbers</text>
+              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">W–X · Sandboxed Ad Frame · 800-Pkg SPDX</text>
+              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
+              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">Y–Z · Blob Export · Playwright 0-Byte Egress</text>
+            </g>
+
+            <!-- Central Sovereign Browser Core Hub -->
+            <g transform="translate(390,234)">
+              <rect width="340" height="172" rx="26" fill="url(#arch-hub-grad)" />
+              <text x="170" y="38" text-anchor="middle" fill="#FFE6E9" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">
+                SOVEREIGN BROWSER CORE
+              </text>
+              <text x="170" y="68" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">
+                newyear.date
+              </text>
+              <text x="170" y="94" text-anchor="middle" fill="#FFD6DC" font-size="13" font-weight="600">
+                {TOOLS_MANIFEST.length} Tools · 0.00 Bytes Sent
+              </text>
+              <rect x="28" y="114" width="284" height="38" rx="11" fill="rgba(0,0,0,0.24)" />
+              <text x="170" y="138" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">
+                RAM · Workers · WebGPU · OPFS · 100% Free
+              </text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 4. Detailed Point A to Point Z Breakdown -->
+      <section style="width:min(1120px,100%);display:flex;flex-direction:column;gap:20px;">
+        <h2 style="margin:0;font-size:1.28rem;font-weight:800;letter-spacing:-0.02em;">
+          Complete Point A → Point Z Technical Breakdown
+        </h2>
+
+        {PILLARS.map((pillar) => (
+          <div
+            id={pillar.id}
+            style="padding:22px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
+          >
+            <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="sunshine-pill">{pillar.badge}</span>
+                <h3 style="margin:0;font-size:1.12rem;font-weight:700;">{pillar.title}</h3>
+              </div>
+              <span class="mono" style="font-size:0.74rem;color:var(--hint);font-weight:700;">
+                Nodes {pillar.range}
+              </span>
+            </div>
+            <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);line-height:1.58;max-width:860px;">
+              {pillar.summary}
+            </p>
+            <div class="spatial-bento-grid" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));">
+              {pillar.nodes.map((node) => (
+                <article class="spatial-bento-card" style="padding:14px 16px;gap:6px;background:var(--bg-elevated);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span class="format-chip" style="color:var(--hint);font-weight:800;">
+                      Point {node.code}
+                    </span>
+                    <span class="mono" style="font-size:0.66rem;color:var(--text-muted);text-align:right;">
+                      {node.modulePath}
+                    </span>
+                  </div>
+                  <h4 style="margin:2px 0 0;font-size:0.93rem;font-weight:700;">{node.title}</h4>
+                  <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);line-height:1.5;">
+                    {node.detail}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <!-- 5. What Makes Our Approach Unique -->
+      <section
+        style="width:min(1120px,100%);padding:24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
+      >
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;font-size:1.18rem;font-weight:800;">
+            What We Engineered Differently{' '}
+            <span class="font-cursive" style="font-size:1.35rem;">(Cloud SaaS vs newyear.date)</span>
+          </h2>
+          <a href="/blog/newyear-date-unique-feature-set-609-free-local-tools" style="font-size:0.82rem;font-weight:600;color:var(--hint);text-decoration:none;">
+            Read full engineering story →
+          </a>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border-strong);color:var(--text-primary);">
+                <th style="padding:10px 12px;">Dimension</th>
+                <th style="padding:10px 12px;">Conventional Cloud Tools</th>
+                <th style="padding:10px 12px;color:var(--hint);">newyear.date Sovereign Stack</th>
+              </tr>
+            </thead>
+            <tbody>
+              {UNIQUE_COMPARISON.map((row) => (
+                <tr style="border-bottom:1px solid var(--border-subtle);">
+                  <td style="padding:10px 12px;font-weight:700;color:var(--text-primary);">{row.dimension}</td>
+                  <td style="padding:10px 12px;color:var(--text-secondary);">{row.legacy}</td>
+                  <td style="padding:10px 12px;color:var(--text-primary);font-weight:600;">{row.ours}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+
+  <script is:inline>
+    (function () {
+      var cpuVal = document.getElementById('arch-cpu-val');
+      var cpuSub = document.getElementById('arch-cpu-sub');
+      var gpuVal = document.getElementById('arch-gpu-val');
+      var gpuSub = document.getElementById('arch-gpu-sub');
+      var qVal = document.getElementById('arch-quant-val');
+      var qSub = document.getElementById('arch-quant-sub');
+      var cVal = document.getElementById('arch-cap-val');
+      var cSub = document.getElementById('arch-cap-sub');
+
+      var cores = navigator.hardwareConcurrency || 4;
+      var lanes = Math.max(2, Math.min(cores - 1, 4));
+      var iso = typeof globalThis !== 'undefined' && Boolean(globalThis.crossOriginIsolated);
+      if (cpuVal) cpuVal.textContent = cores + ' Threads · ' + lanes + ' Lanes';
+      if (cpuSub) cpuSub.textContent = iso ? 'SharedArrayBuffer MT Ready' : 'Transferable Worker Pool';
+
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var u = typeof est.usage === 'number' ? Math.round(est.usage / (1024 * 1024)) : 0;
+          var q = typeof est.quota === 'number' ? Math.round(est.quota / (1024 * 1024)) : 0;
+          if (cVal) cVal.textContent = u + ' MB Cached';
+          if (cSub) cSub.textContent = q > 0 ? q + ' MB Local Quota Available' : 'IndexedDB + Cache Storage';
+        }).catch(function () {
+          if (cVal) cVal.textContent = 'Local Storage Ready';
+        });
+      } else if (cVal) {
+        cVal.textContent = 'Browser Cache Ready';
+      }
+
+      if (!('gpu' in navigator) || !navigator.gpu) {
+        if (gpuVal) gpuVal.textContent = 'CPU Fallback Mode';
+        if (gpuSub) gpuSub.textContent = 'WebGPU unavailable on browser';
+        if (qVal) qVal.textContent = 'MiniSearch + WASM';
+        if (qSub) qSub.textContent = 'Instant deterministic routing';
+        return;
+      }
+
+      navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).then(function (adapter) {
+        if (!adapter) {
+          if (gpuVal) gpuVal.textContent = 'No GPU Adapter';
+          if (qVal) qVal.textContent = 'CPU Rack Active';
+          return;
+        }
+        var info = adapter.info || {};
+        var vendor = (info.vendor || 'WebGPU GPU').toUpperCase();
+        var bufMb = adapter.limits && adapter.limits.maxBufferSize
+          ? Math.round(adapter.limits.maxBufferSize / (1024 * 1024))
+          : null;
+        var hasF16 = adapter.features && typeof adapter.features.has === 'function' && adapter.features.has('shader-f16');
+        if (gpuVal) gpuVal.textContent = vendor + ' Ready';
+        if (gpuSub) gpuSub.textContent = (bufMb ? bufMb + ' MB max buffer' : 'Adapter active') + (info.architecture ? ' · ' + info.architecture : '');
+        if (qVal) qVal.textContent = hasF16 ? 'q4f16_1 Native FP16' : 'q4f32_1 Fallback';
+        if (qSub) qSub.textContent = 'Qwen 2.5 (0.5–3B) & Llama 3.2';
+      }).catch(function () {
+        if (gpuVal) gpuVal.textContent = 'Probe Blocked';
+        if (qVal) qVal.textContent = 'CPU Rack Active';
+      });
+    })();
+  </script>
+</BaseLayout>

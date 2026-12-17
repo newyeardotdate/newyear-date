@@ -20,8 +20,12 @@ import {
   type LocalRagDocument,
 } from '@/engines/local-rag-engine';
 import type { ForgeAIAction, ValidatedForgeAIResponse } from '@/ai/orchestrator/action-router';
-import type { ForgeAiHardwareReport, ForgeAiTurnResult } from '@/ai/orchestrator/forgeai-client';
-import type { ForgeLlmTier } from '@/ai/workers/llm.worker';
+import type {
+  ForgeAiBenchmarkResult,
+  ForgeAiHardwareReport,
+  ForgeAiTurnResult,
+} from '@/ai/orchestrator/forgeai-client';
+import { FORGE_MODEL_TIERS, type ForgeLlmTier } from '@/ai/workers/llm.worker';
 import { smartSearchForBeginners } from '@/registry/problem-matcher';
 import {
   BADGE_CATALOG,
@@ -36,7 +40,7 @@ import { ensureOnline } from '@/hooks/useOnlineStatus';
 import { hydratePlanFromRecord } from '@/state/vibe.db';
 import { useWorkspaceStore } from '@/state/workspace.store';
 import { AdSlotFrame } from '@/components/workspace/AdSlotFrame';
-import { runInComputeWorker } from '@/workers/worker-client';
+import { getCpuRackSnapshot, runInComputeWorker, type CpuRackSnapshot } from '@/workers/worker-client';
 
 function formatPrivateSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -75,11 +79,22 @@ export const StudioRightPanel: React.FC = () => {
     { id: string; query: string; result?: ForgeAiTurnResult; streamingText?: string }[]
   >([]);
   const [aiHardware, setAiHardware] = useState<ForgeAiHardwareReport | null>(null);
+  const [cpuRack, setCpuRack] = useState<CpuRackSnapshot | null>(null);
+  const [cachedTiers, setCachedTiers] = useState<Record<ForgeLlmTier, boolean>>({
+    lite: false,
+    balanced: false,
+    pro: false,
+    llama: false,
+    llama3b: false,
+  });
+  const [capacitorBench, setCapacitorBench] = useState<ForgeAiBenchmarkResult | null>(null);
+  const [liveStreamMetrics, setLiveStreamMetrics] = useState<{ tokenCount: number; tokensPerSec: number } | null>(null);
   const [showModelDrawer, setShowModelDrawer] = useState(false);
   const [selectedTier, setSelectedTier] = useState<ForgeLlmTier>('lite');
   const [modelLoadingText, setModelLoadingText] = useState('');
   const [modelProgress, setModelProgress] = useState(0);
   const [loadedModelId, setLoadedModelId] = useState<string | null>(null);
+  const [loadedPrecision, setLoadedPrecision] = useState<string | null>(null);
   const [vectorsStatus, setVectorsStatus] = useState<string>('');
   const [aiBusy, setAiBusy] = useState(false);
   const [pipelineRunning, setPipelineRunning] = useState(false);
@@ -108,16 +123,26 @@ export const StudioRightPanel: React.FC = () => {
     };
   }, [items]);
 
-  // Lazy-probe WebGPU + RAG vector index ONLY when user opens the Local AI drawer
+  // Lazy-probe WebGPU AI Capacitor, CPU Rack, + RAG vector index when opening Local AI drawer
   useEffect(() => {
-    if (activeDrawer !== 'ai' || aiHardware) return;
+    if (activeDrawer !== 'ai') return;
+    setCpuRack(getCpuRackSnapshot());
+    if (aiHardware) return;
     let cancelled = false;
     void import('@/ai/orchestrator/forgeai-client').then(async (client) => {
-      const hw = await client.detectForgeAiCapabilities();
-      const idx = await client.initForgeRagIndex();
+      const [hw, idx, cap] = await Promise.all([
+        client.detectForgeAiCapabilities(),
+        client.initForgeRagIndex(),
+        client.probeAiCapacitorCache(),
+      ]);
       if (!cancelled) {
         setAiHardware(hw);
-        if (hw.recommendedTier === 'balanced' || hw.recommendedTier === 'lite') {
+        setCachedTiers(cap.cachedTiers);
+        if (cap.loadedModelId) {
+          setLoadedModelId(cap.loadedModelId);
+          setLoadedPrecision(cap.precision);
+        }
+        if (hw.recommendedTier !== 'deterministic-fallback') {
           setSelectedTier(hw.recommendedTier);
         }
         setVectorsStatus(
@@ -125,6 +150,7 @@ export const StudioRightPanel: React.FC = () => {
             ? `${idx.cachedVectors} vectors cached in IndexedDB`
             : `${idx.cardCount} tools indexed (MiniSearch)`,
         );
+        setCpuRack(getCpuRackSnapshot());
       }
     });
     return () => {
@@ -276,16 +302,18 @@ export const StudioRightPanel: React.FC = () => {
   const askLocalRag = async (rawQuery: string) => {
     const q = rawQuery.trim();
     if (!q || aiBusy) return;
-    const net = ensureOnline();
-    if (!net.online) {
-      announce(net.message);
-      pushToast('Internet required', net.message);
-      return;
-    }
     const turnId = `rag-${Date.now()}`;
     setPromptInput('');
     setAiBusy(true);
-    setAiTurns((prev) => [...prev.slice(-6), { id: turnId, query: q, streamingText: 'Searching local KB...' }]);
+    setLiveStreamMetrics(null);
+    setAiTurns((prev) => [
+      ...prev.slice(-6),
+      {
+        id: turnId,
+        query: q,
+        streamingText: loadedModelId ? 'Running WebGPU AI Capacitor...' : 'Searching CPU Rack local KB...',
+      },
+    ]);
 
     try {
       const client = await import('@/ai/orchestrator/forgeai-client');
@@ -297,7 +325,8 @@ export const StudioRightPanel: React.FC = () => {
         query: q,
         documents: ragDocs,
         droppedExtensions: droppedExts,
-        onTokenStream: (partial) => {
+        onTokenStream: (partial, metrics) => {
+          if (metrics) setLiveStreamMetrics(metrics);
           setAiTurns((prev) =>
             prev.map((t) => (t.id === turnId ? { ...t, streamingText: partial } : t)),
           );
@@ -307,27 +336,83 @@ export const StudioRightPanel: React.FC = () => {
       setAiTurns((prev) =>
         prev.map((t) => (t.id === turnId ? { ...t, result: turnResult, streamingText: undefined } : t)),
       );
+      setCpuRack(getCpuRackSnapshot());
     } finally {
+      setLiveStreamMetrics(null);
       setAiBusy(false);
     }
   };
 
   const handleEnableWebGpuModel = async () => {
     if (aiBusy) return;
+    if (!cachedTiers[selectedTier]) {
+      const net = ensureOnline();
+      if (!net.online) {
+        setModelLoadingText('Offline: choose an already-cached Capacitor model or CPU Rack RAG.');
+        pushToast('Internet needed once', 'Initial uncached weight download requires internet once.');
+        return;
+      }
+    }
     setAiBusy(true);
     setModelProgress(0);
-    setModelLoadingText('Initializing WebGPU worker...');
+    setCapacitorBench(null);
+    setModelLoadingText('Initializing WebGPU AI Capacitor...');
     try {
       const client = await import('@/ai/orchestrator/forgeai-client');
-      const id = await client.enableWebGpuLlm(selectedTier, (rep) => {
-        setModelProgress(rep.progress);
-        setModelLoadingText(rep.text);
-      });
+      const preferF16 = aiHardware ? aiHardware.supportsF16 : undefined;
+      const id = await client.enableWebGpuLlm(
+        selectedTier,
+        (rep) => {
+          setModelProgress(rep.progress);
+          setModelLoadingText(rep.text);
+        },
+        preferF16,
+      );
+      const info = client.getLoadedLlmInfo();
+      const cap = await client.probeAiCapacitorCache();
+      setCachedTiers(cap.cachedTiers);
       setLoadedModelId(id);
+      setLoadedPrecision(info.precision);
       setModelLoadingText('');
-      pushToast('WebGPU LLM Active', `${id} loaded locally in VRAM.`);
+      setAiHardware(await client.detectForgeAiCapabilities());
+      pushToast('AI Capacitor Charged', `${id} (${info.precision}) ready locally in VRAM.`);
     } catch (err) {
-      setModelLoadingText(err instanceof Error ? err.message : 'WebGPU unavailable, using CPU RAG.');
+      setModelLoadingText(err instanceof Error ? err.message : 'WebGPU unavailable, CPU Rack RAG active.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  const handleBenchmarkCapacitor = async () => {
+    if (aiBusy || !aiHardware?.hasWebGpu) return;
+    if (!loadedModelId && !cachedTiers[selectedTier]) {
+      const net = ensureOnline();
+      if (!net.online) {
+        setModelLoadingText('Charge a model once while online before offline GPU benchmarking.');
+        return;
+      }
+    }
+    setAiBusy(true);
+    setModelLoadingText('Running WebGPU quant tensor benchmark...');
+    try {
+      const client = await import('@/ai/orchestrator/forgeai-client');
+      const bench = await client.benchmarkWebGpuCapacitor(
+        selectedTier,
+        aiHardware.supportsF16,
+        (rep) => {
+          setModelProgress(rep.progress);
+          setModelLoadingText(rep.text);
+        },
+      );
+      setCapacitorBench(bench);
+      setLoadedModelId(bench.modelId);
+      setLoadedPrecision(bench.precision);
+      setModelLoadingText('');
+      const cap = await client.probeAiCapacitorCache();
+      setCachedTiers(cap.cachedTiers);
+      pushToast('Capacitor Verified', `${bench.tokensPerSec} tok/s · First token ${bench.firstTokenMs}ms`);
+    } catch (err) {
+      setModelLoadingText(err instanceof Error ? err.message : 'GPU benchmark aborted.');
     } finally {
       setAiBusy(false);
     }
@@ -335,6 +420,11 @@ export const StudioRightPanel: React.FC = () => {
 
   const handleEnableEmbeddings = async () => {
     if (aiBusy) return;
+    const net = ensureOnline();
+    if (!net.online) {
+      setModelLoadingText(net.message);
+      return;
+    }
     setAiBusy(true);
     setModelLoadingText('Loading q8 embeddings into IndexedDB...');
     try {
@@ -357,7 +447,36 @@ export const StudioRightPanel: React.FC = () => {
     const client = await import('@/ai/orchestrator/forgeai-client');
     await client.unloadWebGpuLlm();
     setLoadedModelId(null);
+    setLoadedPrecision(null);
+    setCapacitorBench(null);
     announce('Unloaded WebGPU model from VRAM.');
+  };
+
+  const handlePurgeTierCache = async () => {
+    if (aiBusy) return;
+    const client = await import('@/ai/orchestrator/forgeai-client');
+    const updated = await client.purgeWebGpuModelCache(selectedTier);
+    setCachedTiers(updated);
+    if (loadedModelId && !updated[selectedTier]) {
+      setLoadedModelId(null);
+      setLoadedPrecision(null);
+      setCapacitorBench(null);
+    }
+    setAiHardware(await client.detectForgeAiCapabilities());
+    announce(`Cleared cached weights for ${selectedTier}.`);
+  };
+
+  const handleInterruptGeneration = async () => {
+    const client = await import('@/ai/orchestrator/forgeai-client');
+    await client.interruptForgeAi();
+    announce('Stopped WebGPU generation.');
+  };
+
+  const handleResetKvCache = async () => {
+    const client = await import('@/ai/orchestrator/forgeai-client');
+    await client.resetForgeAiKvCache();
+    setAiTurns([]);
+    announce('Reset WebGPU KV cache.');
   };
 
   const handlePromptSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -418,7 +537,7 @@ export const StudioRightPanel: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
               <div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--hint)', fontWeight: 700 }}>
-                  NewYear AI · {loadedModelId ? 'WebGPU Active' : 'Instant CPU RAG'}
+                  NewYear AI · {loadedModelId ? `Capacitor (${loadedPrecision || 'q4'})` : 'CPU Rack RAG'}
                 </div>
                 <div style={{ fontSize: '1.03rem', fontWeight: 800, marginTop: 2 }}>
                   Ask NewYear AI{' '}
@@ -434,16 +553,26 @@ export const StudioRightPanel: React.FC = () => {
                   style={{ height: 26, fontSize: '0.7rem', padding: '0 8px' }}
                   onClick={() => setShowModelDrawer((v) => !v)}
                 >
-                  {showModelDrawer ? 'Hide AI Engine' : 'Enable Local AI'}
+                  {showModelDrawer ? 'Hide Rack' : 'CPU / GPU Rack'}
                 </button>
-                {aiTurns.length > 0 && (
+                {aiBusy && loadedModelId && (
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ height: 26, fontSize: '0.7rem', padding: '0 8px', color: 'var(--danger)' }}
+                    onClick={() => void handleInterruptGeneration()}
+                  >
+                    Stop
+                  </button>
+                )}
+                {aiTurns.length > 0 && !aiBusy && (
                   <button
                     type="button"
                     className="pill-btn"
                     style={{ height: 26, fontSize: '0.7rem', padding: '0 8px' }}
-                    onClick={() => setAiTurns([])}
+                    onClick={() => void handleResetKvCache()}
                   >
-                    Clear
+                    Clear KV
                   </button>
                 )}
               </div>
@@ -462,12 +591,44 @@ export const StudioRightPanel: React.FC = () => {
                   fontSize: '0.73rem',
                 }}
               >
-                <div style={{ color: 'var(--text-secondary)' }}>
-                  {aiHardware?.reason || 'Probing WebGPU hardware...'}
+                <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  {aiHardware?.reason || 'Probing WebGPU GPU adapter & CPU Rack...'}
                 </div>
 
+                {aiHardware && (
+                  <div
+                    className="mono"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr',
+                      gap: 4,
+                      padding: 8,
+                      borderRadius: 8,
+                      background: 'var(--glass-90)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '0.67rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <div>
+                      CPU Rack: {aiHardware.cpuCores} threads · {cpuRack?.configuredLanes ?? 2} worker lanes ·{' '}
+                      {aiHardware.crossOriginIsolated ? 'SAB-MT' : 'WASM-ST'}
+                    </div>
+                    <div>
+                      WebGPU: {aiHardware.gpuVendor} · {aiHardware.precisionMode} ·{' '}
+                      {aiHardware.maxBufferMB ? `${aiHardware.maxBufferMB} MB buf` : 'adapter ready'}
+                    </div>
+                    <div>
+                      Capacitor:{' '}
+                      {aiHardware.capacitorUsageMB !== null
+                        ? `${aiHardware.capacitorUsageMB} MB used / ${aiHardware.capacitorQuotaMB ?? '?'} MB quota`
+                        : 'Browser Cache + IndexedDB active'}
+                    </div>
+                  </div>
+                )}
+
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ fontWeight: 600 }}>WebGPU Model Tier (Opt-In)</span>
+                  <span style={{ fontWeight: 600 }}>Quantized Model Capacitor (Qwen 2.5 / Llama 3.2)</span>
                   <select
                     value={selectedTier}
                     onChange={(e) => setSelectedTier(e.target.value as ForgeLlmTier)}
@@ -479,9 +640,16 @@ export const StudioRightPanel: React.FC = () => {
                       border: '1px solid var(--border-subtle)',
                     }}
                   >
-                    <option value="lite">Lite · Qwen 2.5 0.5B (Fast / Low VRAM)</option>
-                    <option value="balanced">Balanced · Qwen 2.5 1.5B (Desktop)</option>
-                    <option value="llama">Balanced · Llama 3.2 1B Instruct</option>
+                    {(Object.keys(FORGE_MODEL_TIERS) as ForgeLlmTier[]).map((tierKey) => {
+                      const spec = FORGE_MODEL_TIERS[tierKey];
+                      const cached = cachedTiers[tierKey];
+                      return (
+                        <option key={tierKey} value={tierKey}>
+                          {spec.label} ({spec.approxSize}
+                          {cached ? ' · Cached Offline' : ''})
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
 
@@ -493,19 +661,60 @@ export const StudioRightPanel: React.FC = () => {
                     disabled={aiBusy || !aiHardware?.hasWebGpu}
                     onClick={() => void handleEnableWebGpuModel()}
                   >
-                    {loadedModelId ? 'Switch WebGPU Model' : 'Load WebGPU LLM'}
+                    {loadedModelId
+                      ? 'Switch Capacitor Model'
+                      : cachedTiers[selectedTier]
+                        ? 'Boot Cached Model (Offline)'
+                        : 'Charge WebGPU Capacitor'}
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ height: 29, fontSize: '0.71rem' }}
+                    disabled={aiBusy || !aiHardware?.hasWebGpu}
+                    onClick={() => void handleBenchmarkCapacitor()}
+                  >
+                    Verify GPU
                   </button>
                   {loadedModelId && (
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ height: 29, fontSize: '0.72rem' }}
+                      style={{ height: 29, fontSize: '0.71rem' }}
                       onClick={() => void handleUnloadGpu()}
                     >
-                      Unload GPU
+                      Unload VRAM
+                    </button>
+                  )}
+                  {cachedTiers[selectedTier] && (
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      style={{ height: 29, fontSize: '0.71rem' }}
+                      disabled={aiBusy}
+                      onClick={() => void handlePurgeTierCache()}
+                    >
+                      Purge Cache
                     </button>
                   )}
                 </div>
+
+                {capacitorBench && (
+                  <div
+                    className="mono"
+                    style={{
+                      padding: 7,
+                      borderRadius: 8,
+                      background: 'var(--accent-soft)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '0.67rem',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    Verified {capacitorBench.modelId} ({capacitorBench.precision}): {capacitorBench.tokensPerSec}{' '}
+                    tok/s · First token {capacitorBench.firstTokenMs}ms · {capacitorBench.tokenCount} tokens
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -763,7 +972,15 @@ export const StudioRightPanel: React.FC = () => {
 
                         {turn.result && (
                           <div className="mono" style={{ fontSize: '0.67rem', color: 'var(--text-muted)' }}>
-                            {turn.result.latencyMs}ms · {turn.result.ragMode} · Zod {validated?.validatedByZod ? '✓' : 'fallback'} · 0 B sent
+                            {turn.result.latencyMs}ms · {turn.result.ragMode}
+                            {turn.result.tokensPerSec ? ` · ${turn.result.tokensPerSec} tok/s` : ''} ·{' '}
+                            {turn.result.llmUsed ? `WebGPU (${turn.result.precision || 'q4'})` : 'CPU Rack'} · Zod{' '}
+                            {validated?.validatedByZod ? '✓' : 'fallback'} · 0 B sent
+                          </div>
+                        )}
+                        {!turn.result && liveStreamMetrics && (
+                          <div className="mono" style={{ fontSize: '0.66rem', color: 'var(--hint)' }}>
+                            Streaming {liveStreamMetrics.tokenCount} tokens · {liveStreamMetrics.tokensPerSec} tok/s
                           </div>
                         )}
                       </div>

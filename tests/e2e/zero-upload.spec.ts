@@ -10,6 +10,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     for (const route of [
       '/',
       '/studio',
+      '/architecture',
       '/tools/json-formatter',
       '/tools/offline-pdf-ocr',
       '/tools/natural-language-sql-studio',
@@ -18,6 +19,19 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
       const res = await page.goto(route, { waitUntil: 'domcontentloaded' });
       expect(res?.status()).toBe(200);
     }
+
+    // Verify Point A -> Z mind map SVG & footer Architecture tab link
+    await page.goto('/architecture', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('svg[aria-label*="Mind map" i]')).toBeVisible();
+    await expect(page.locator('footer a[href="/architecture"]')).toBeVisible();
+
+    // Verify CPU Rack & WebGPU Capacitor drawer controls on /studio
+    await page.goto('/studio', { waitUntil: 'networkidle' });
+    const rackBtn = page.getByRole('button', { name: /CPU \/ GPU Rack/i });
+    await expect(rackBtn).toBeVisible();
+    await rackBtn.click();
+    await expect(page.getByText(/Quantized Model Capacitor/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Verify GPU/i })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });
