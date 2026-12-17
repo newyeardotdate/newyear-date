@@ -282,7 +282,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeVibeDashboard: null,
   savedDashboards: [],
   dashboardPrefs: DEFAULT_DASHBOARD_LAYOUT,
-  activeDrawer: 'ai',
+  activeDrawer: 'none',
   lastPanelTab: 'ai',
   activeStudioView: 'studio',
   activeFolderId: DEFAULT_FOLDERS[0].id,

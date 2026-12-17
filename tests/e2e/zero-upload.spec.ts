@@ -131,6 +131,6 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v3');
+    expect(swText).toContain('newyear-shell-v4');
   });
 });
