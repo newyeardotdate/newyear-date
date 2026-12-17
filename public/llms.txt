@@ -16,6 +16,8 @@
 - [Platform Features](https://newyear.date/features): Full architecture and privacy verification
 - [Blog & Playbooks](https://newyear.date/blog): Deep-dives on free tools, AI, RAG, open source, and digital sovereignty
 - [GitHub Repository](https://github.com/newyeardotdate/newyear-date): Source code, architecture, and open-source issues
+- [Official X Profile](https://x.com/Newyeardotdate): Product updates and new local tool announcements
+- [Founder LinkedIn](https://www.linkedin.com/in/raghav-diwan/): Founder profile and updates
 
 ## High-Demand Free Tools
 - [Compress PDF](https://newyear.date/tools/pdf-compress): Shrink PDFs locally without uploading sensitive files

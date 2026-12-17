@@ -6,6 +6,8 @@
 - All tools are free for anyone to use with zero login, zero paywalls, and 0.00 Bytes uploaded.
 - Canonical origin: `https://newyear.date/`
 - GitHub Repository: `https://github.com/newyeardotdate/newyear-date`
+- Official X: `https://x.com/Newyeardotdate`
+- LinkedIn: `https://www.linkedin.com/in/raghav-diwan/`
 - Machine-readable AI context: `/llms.txt` and `/llms-full.txt`
 - Agent discovery manifest: `/.well-known/agent-card.json`
 - Sitemap: `/sitemap-index.xml`

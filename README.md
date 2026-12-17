@@ -7,7 +7,7 @@
 [![Built with Astro + React + WASM + WebGPU](https://img.shields.io/badge/Stack-Astro%20%7C%20React%20%7C%20WASM%20%7C%20WebGPU-black.svg)](https://newyear.date/features)
 
 **Start every file fresh. Locally in your browser.**  
-Live Web App: **[https://newyear.date](https://newyear.date)** · Studio: **[https://newyear.date/studio](https://newyear.date/studio)** · Playbooks: **[https://newyear.date/blog](https://newyear.date/blog)** · RSS: **[https://newyear.date/rss.xml](https://newyear.date/rss.xml)**
+Live Web App: **[https://newyear.date](https://newyear.date)** · Studio: **[https://newyear.date/studio](https://newyear.date/studio)** · Playbooks: **[https://newyear.date/blog](https://newyear.date/blog)** · RSS: **[https://newyear.date/rss.xml](https://newyear.date/rss.xml)** · X: **[@Newyeardotdate](https://x.com/Newyeardotdate)** · LinkedIn: **[Raghav Diwan](https://www.linkedin.com/in/raghav-diwan/)**
 
 `newyear.date` (by **VMS Productions**) is a **100% free, zero-upload, local-first utility super-workspace** combining **609+ file, document, image, media, data, security, and developer tools** with **Prompt-to-Dashboard Vibe Workflows** and **Offline Hybrid RAG AI**. Anyone can use and utilize the entire platform without accounts, subscriptions, watermarks, or file-size paywalls.
 
