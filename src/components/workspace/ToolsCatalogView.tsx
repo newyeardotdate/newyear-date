@@ -150,6 +150,7 @@ export const ToolsCatalogView: React.FC = () => {
           <SearchLensIcon size={15} />
           <input
             type="text"
+            className="tools-filter-input"
             value={filterText}
             onChange={(e) => {
               setFilterText(e.target.value);
@@ -158,21 +159,72 @@ export const ToolsCatalogView: React.FC = () => {
             placeholder={`Search ${headerTitle.toLowerCase()} (e.g. "heic", "merge pdf", "qr", "invoice")...`}
             style={{
               flex: 1,
+              minWidth: 0,
               background: 'transparent',
               border: 'none',
               color: 'var(--text-primary)',
-              fontSize: '0.85rem',
               outline: 'none',
             }}
           />
         </div>
 
+        {/* Mobile Canva-style category & collection carousel (hidden on desktop >= 901px where left rail shows categories) */}
+        <div className="mobile-category-strip" role="tablist" aria-label="Tool categories and collections">
+          <button
+            type="button"
+            className={activeStudioView === 'tools' && !selectedIntent ? 'pill-btn-primary' : 'pill-btn'}
+            onClick={() => {
+              setSelectedIntent(null);
+              setActiveStudioView('tools');
+            }}
+          >
+            All {TOOLS_MANIFEST.length}
+          </button>
+          <button
+            type="button"
+            className={activeStudioView === 'favorites' ? 'pill-btn-primary' : 'pill-btn'}
+            onClick={() => setActiveStudioView('favorites')}
+          >
+            Saved ({favoriteIds.length})
+          </button>
+          <button
+            type="button"
+            className={activeStudioView === 'recent' ? 'pill-btn-primary' : 'pill-btn'}
+            onClick={() => setActiveStudioView('recent')}
+          >
+            Recent
+          </button>
+          <button
+            type="button"
+            className={activeStudioView === 'folders' ? 'pill-btn-primary' : 'pill-btn'}
+            onClick={() => setActiveStudioView('folders')}
+          >
+            Folders
+          </button>
+          {CATEGORIES_META.map((cat) => {
+            const selected = activeStudioView === 'tools' && selectedIntent === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={selected ? 'pill-btn-primary' : 'pill-btn'}
+                onClick={() => {
+                  setSelectedIntent(cat.id);
+                  setActiveStudioView('tools');
+                }}
+              >
+                {cat.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
         {activeStudioView === 'tools' && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div className="tool-subgroups-strip">
             <button
               type="button"
               className={activeSubGroup === 'all' ? 'pill-btn-primary' : 'pill-btn'}
-              style={{ height: 29, fontSize: '0.73rem', padding: '0 10px' }}
+              style={{ height: 29, fontSize: '0.73rem', padding: '0 10px', flexShrink: 0 }}
               onClick={() => setActiveSubGroup('all')}
             >
               All Types
@@ -182,7 +234,7 @@ export const ToolsCatalogView: React.FC = () => {
                 key={sg}
                 type="button"
                 className={activeSubGroup === sg ? 'pill-btn-primary' : 'pill-btn'}
-                style={{ height: 29, fontSize: '0.73rem', padding: '0 10px' }}
+                style={{ height: 29, fontSize: '0.73rem', padding: '0 10px', flexShrink: 0 }}
                 onClick={() => setActiveSubGroup(sg)}
               >
                 {sg}

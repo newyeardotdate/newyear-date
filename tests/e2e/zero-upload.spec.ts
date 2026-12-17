@@ -53,18 +53,22 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
       expect(state.scrollWidth).toBeLessThanOrEqual(state.innerWidth);
     }
 
-    await expect(page.locator('.studio-rail .rail-label', { hasText: 'All Tools' })).toBeVisible();
-    await expect(page.locator('.studio-rail .rail-label', { hasText: 'Vibe Flow' })).toBeVisible();
+    await expect(page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Home' })).toBeVisible();
+    await expect(page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Tools' })).toBeVisible();
+    await expect(page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Vibe AI' })).toBeVisible();
+    await expect(page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Ask AI' })).toBeVisible();
+    await expect(page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Recipes' })).toBeVisible();
 
-    const mobileAiTab = page.locator('.studio-rail .rail-label', { hasText: 'NewYear AI' });
-    await mobileAiTab.scrollIntoViewIfNeeded();
-    await mobileAiTab.click();
+    await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Tools' }).click();
+    await expect(page.locator('.mobile-category-strip')).toBeVisible();
+    const toolsWidthOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(toolsWidthOk).toBe(true);
+
+    await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Ask AI' }).click();
     await expect(page.getByRole('button', { name: /CPU \/ GPU Rack/i })).toBeVisible();
     await page.locator('.mobile-drawer-backdrop').click({ position: { x: 195, y: 30 } });
 
-    const mobileVibeTab = page.locator('.studio-rail .rail-label', { hasText: 'Vibe Flow' });
-    await mobileVibeTab.scrollIntoViewIfNeeded();
-    await mobileVibeTab.click();
+    await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Vibe AI' }).click();
     await expect(page.getByRole('heading', { name: /Vibe Workflow/i })).toBeVisible();
     const vibeWidthOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(vibeWidthOk).toBe(true);
@@ -127,6 +131,6 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v2');
+    expect(swText).toContain('newyear-shell-v3');
   });
 });

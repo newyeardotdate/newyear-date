@@ -247,13 +247,21 @@
     grid-template-columns: 1fr;
   }
 
+  .vibe-title-input {
+    min-width: 0;
+    width: 100%;
+    font-size: 1.05rem;
+  }
+
   .vibe-prompt-form {
     flex-wrap: wrap;
     padding: 8px 10px;
   }
 
   .vibe-prompt-input {
-    min-width: 180px;
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
     padding: 4px 2px;
   }
 

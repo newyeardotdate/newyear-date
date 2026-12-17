@@ -94,7 +94,14 @@ export const TopAtelierBar: React.FC = () => {
             {hardware?.osLabel && (
               <span className="telemetry-os-prefix">{hardware.osLabel} · </span>
             )}
-            {telemetry.outboundBytes === 0 ? '0 Bytes Uploaded' : `Outbound: ${telemetry.outboundBytes} B`}
+            {telemetry.outboundBytes === 0 ? (
+              <>
+                <span className="telemetry-short">0 B</span>
+                <span className="telemetry-full-suffix">ytes Uploaded</span>
+              </>
+            ) : (
+              `Outbound: ${telemetry.outboundBytes} B`
+            )}
           </span>
         </button>
       </div>
@@ -196,7 +203,7 @@ export const TopAtelierBar: React.FC = () => {
       <div className="header-right">
         <button
           type="button"
-          className="icon-circle-btn"
+          className="icon-circle-btn desktop-header-action"
           aria-label="Choose a file from your computer"
           title="Open file"
           onClick={() => document.getElementById('forge-file-input')?.click()}
@@ -217,7 +224,7 @@ export const TopAtelierBar: React.FC = () => {
 
         <button
           type="button"
-          className="icon-circle-btn"
+          className="icon-circle-btn desktop-header-action"
           aria-pressed={activeStudioView === 'favorites'}
           aria-label="Saved tools"
           title={`Saved (${favoriteIds.length})`}
@@ -228,7 +235,7 @@ export const TopAtelierBar: React.FC = () => {
 
         <button
           type="button"
-          className="pill-btn"
+          className="pill-btn desktop-header-action"
           aria-pressed={activeDrawer === 'rewards'}
           onClick={() => setActiveDrawer('rewards')}
           title="Privacy & Progress Vault"
@@ -238,7 +245,7 @@ export const TopAtelierBar: React.FC = () => {
         </button>
 
         {activeDrawer === 'none' && (
-          <button type="button" className="pill-btn" onClick={openSidePanel}>
+          <button type="button" className="pill-btn desktop-header-action" onClick={openSidePanel}>
             <PanelDockIcon size={15} />
             <span>Local AI</span>
           </button>
@@ -248,7 +255,7 @@ export const TopAtelierBar: React.FC = () => {
 
         <button
           type="button"
-          className="pill-btn fullscreen-toggle-btn"
+          className="pill-btn fullscreen-toggle-btn desktop-header-action"
           aria-pressed={isFullscreenActive}
           aria-label={isFullscreenActive ? 'Exit Full Screen' : 'Full Screen'}
           title={isFullscreenActive ? 'Exit Full Screen' : 'Full Screen'}

@@ -6,6 +6,13 @@ import { useWorkspaceStore } from '@/state/workspace.store';
 import { getOrInitProfile } from '@/state/progression.db';
 import { applySystemBrainToDocument, probeHardwareCapabilities } from '@/utils/hardware-probe';
 import { startNetworkIsolationAudit } from '@/utils/network-audit';
+import {
+  CatalogGridIcon,
+  GuideCompassIcon,
+  PipelineBridgeIcon,
+  StudioHomeIcon,
+  VibeFlowIcon,
+} from '@/components/icons/AtelierIcons';
 import { TopAtelierBar } from '@/components/layout/TopAtelierBar';
 import { NavigationRail } from '@/components/layout/NavigationRail';
 import { StudioRightPanel } from '@/components/layout/StudioRightPanel';
@@ -37,6 +44,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 }) => {
   const activeDrawer = useWorkspaceStore((s) => s.activeDrawer);
   const activeStudioView = useWorkspaceStore((s) => s.activeStudioView);
+  const pipelineSteps = useWorkspaceStore((s) => s.pipelineSteps);
   const announcement = useWorkspaceStore((s) => s.announcement);
 
   const hydrateLocalPrefs = useWorkspaceStore((s) => s.hydrateLocalPrefs);
@@ -185,6 +193,80 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
         <StudioRightPanel />
       </div>
+
+      {/* Canva-inspired fixed bottom mobile app dock (desktop hidden >= 901px) */}
+      <nav className="mobile-app-dock" aria-label="Mobile app navigation">
+        <button
+          type="button"
+          className="mobile-dock-tab"
+          aria-current={activeStudioView === 'studio' && activeDrawer === 'none' ? 'page' : undefined}
+          onClick={() => {
+            setSelectedIntent(null);
+            setActiveStudioView('studio');
+            setActiveDrawer('none');
+          }}
+        >
+          <StudioHomeIcon size={18} />
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          className="mobile-dock-tab"
+          aria-current={
+            (activeStudioView === 'tools' ||
+              activeStudioView === 'folders' ||
+              activeStudioView === 'favorites' ||
+              activeStudioView === 'recent') &&
+            activeDrawer === 'none'
+              ? 'page'
+              : undefined
+          }
+          onClick={() => {
+            setActiveStudioView('tools');
+            setActiveDrawer('none');
+          }}
+        >
+          <CatalogGridIcon size={18} />
+          <span>Tools</span>
+        </button>
+
+        <button
+          type="button"
+          className="mobile-dock-tab"
+          aria-current={activeStudioView === 'vibe' && activeDrawer === 'none' ? 'page' : undefined}
+          onClick={() => {
+            setActiveStudioView('vibe');
+            setActiveDrawer('none');
+          }}
+        >
+          <VibeFlowIcon size={18} />
+          <span>Vibe AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="mobile-dock-tab"
+          aria-pressed={activeDrawer === 'ai'}
+          onClick={() => setActiveDrawer(activeDrawer === 'ai' ? 'none' : 'ai')}
+        >
+          <GuideCompassIcon size={18} />
+          <span>Ask AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="mobile-dock-tab"
+          aria-pressed={activeDrawer === 'pipeline'}
+          onClick={() => setActiveDrawer(activeDrawer === 'pipeline' ? 'none' : 'pipeline')}
+        >
+          <PipelineBridgeIcon size={18} />
+          <span>Recipes</span>
+          {pipelineSteps.length > 0 && (
+            <span className="mobile-dock-badge">{pipelineSteps.length}</span>
+          )}
+        </button>
+      </nav>
 
       <Suspense fallback={null}>
         <CommandPalette />
