@@ -1660,3 +1660,182 @@ html[data-device='mobile'] .kbd-hint {
     font-size: 16px;
   }
 }
+
+/* ─── Interactive Studio Onboarding Tutorial (Hover & Arrow Guide) ─── */
+.tour-overlay-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  pointer-events: none;
+}
+
+.tour-spotlight-ring {
+  position: fixed;
+  pointer-events: none;
+  z-index: 84;
+  border-radius: 14px;
+  border: 2px solid var(--crimson-text, var(--accent));
+  box-shadow: 0 0 0 6px var(--accent-soft), 0 12px 28px -8px rgba(0, 0, 0, 0.25);
+  transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1), left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1), height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-pointer-arrow {
+  position: fixed;
+  pointer-events: none;
+  z-index: 86;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--crimson-text, var(--accent));
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.22));
+  transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1), left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-pointer-arrow.is-up {
+  animation: tourArrowFloatUp 1.05s ease-in-out infinite;
+}
+
+.tour-pointer-arrow.is-down {
+  animation: tourArrowFloatDown 1.05s ease-in-out infinite;
+}
+
+.tour-pointer-arrow.is-left {
+  animation: tourArrowFloatLeft 1.05s ease-in-out infinite;
+}
+
+@keyframes tourArrowFloatUp {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+@keyframes tourArrowFloatDown {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 5px, 0); }
+}
+
+@keyframes tourArrowFloatLeft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-5px, 0, 0); }
+}
+
+.tour-coach-card {
+  position: fixed;
+  pointer-events: auto;
+  z-index: 85;
+  padding: 14px 15px;
+  border-radius: 18px;
+  background: var(--glass-90);
+  backdrop-filter: blur(26px) saturate(1.8);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1), left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-card-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.tour-card-hover-tip {
+  margin: 3px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.42;
+}
+
+.tour-rule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.74rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.tour-rule-list li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+}
+
+.tour-badge-do,
+.tour-badge-dont,
+.tour-badge-access {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.tour-badge-do {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.tour-badge-dont {
+  background: rgba(185, 28, 43, 0.1);
+  color: var(--crimson-text, #B91C2B);
+  border: 1px solid rgba(185, 28, 43, 0.24);
+}
+
+.tour-badge-access {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.tour-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tour-skip-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.tour-skip-btn:hover {
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-pointer-arrow {
+    animation: none !important;
+  }
+}

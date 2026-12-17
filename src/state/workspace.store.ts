@@ -206,6 +206,7 @@ interface WorkspaceState {
   folders: WorkspaceFolder[];
   railExpanded: boolean;
   commandPaletteOpen: boolean;
+  tourOpen: boolean;
   theme: WorkspaceTheme;
   hardware: HardwareCapabilities | null;
   favoriteIds: string[];
@@ -263,6 +264,7 @@ interface WorkspaceState {
   setActiveDrawer: (drawer: DrawerType) => void;
   openSidePanel: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
+  setTourOpen: (open: boolean) => void;
   setTheme: (theme: WorkspaceTheme) => void;
   setHardware: (caps: HardwareCapabilities) => void;
   recordOutboundTraffic: (bytes: number, entry?: AuditedNetworkEntry) => void;
@@ -289,6 +291,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   folders: DEFAULT_FOLDERS,
   railExpanded: false,
   commandPaletteOpen: false,
+  tourOpen: false,
   theme: 'frost-light',
   hardware: null,
   favoriteIds: [],
@@ -641,6 +644,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     })),
 
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+
+  setTourOpen: (open) => set({ tourOpen: open }),
 
   setTheme: (theme) => {
     if (typeof document !== 'undefined') {

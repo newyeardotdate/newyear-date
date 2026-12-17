@@ -431,6 +431,7 @@ export const OmniDropZone: React.FC = () => {
                   <div key={secId} className="vibe-prompt-bar-wrap">
                     <form
                       className="vibe-prompt-form"
+                      data-tour="dropzone"
                       onSubmit={(e) => {
                         e.preventDefault();
                         void launchVibePrompt(vibePrompt);

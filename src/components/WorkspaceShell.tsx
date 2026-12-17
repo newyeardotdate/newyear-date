@@ -18,6 +18,10 @@ import { NavigationRail } from '@/components/layout/NavigationRail';
 import { StudioRightPanel } from '@/components/layout/StudioRightPanel';
 import { ToastStack } from '@/components/layout/ToastStack';
 import { OmniDropZone } from '@/components/workspace/OmniDropZone';
+import {
+  STUDIO_TOUR_STORAGE_KEY,
+  StudioGuideTutorial,
+} from '@/components/workspace/StudioGuideTutorial';
 
 const VibeDashboard = lazy(() =>
   import('@/components/VibeDashboard').then((m) => ({ default: m.VibeDashboard })),
@@ -58,6 +62,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const addPipelineStep = useWorkspaceStore((s) => s.addPipelineStep);
   const setVibeDashboard = useWorkspaceStore((s) => s.setVibeDashboard);
   const hydrateSavedDashboards = useWorkspaceStore((s) => s.hydrateSavedDashboards);
+  const setTourOpen = useWorkspaceStore((s) => s.setTourOpen);
 
   useEffect(() => {
     hydrateLocalPrefs();
@@ -111,10 +116,22 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       setActiveStudioView('tools');
     }
 
+    let tourTimer: ReturnType<typeof setTimeout> | null = null;
+    if (!initialToolId && !initialCategory && !window.location.hash) {
+      try {
+        if (localStorage.getItem(STUDIO_TOUR_STORAGE_KEY) !== 'done') {
+          tourTimer = setTimeout(() => setTourOpen(true), 420);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     return () => {
       window.removeEventListener('hashchange', applyHashRoute);
+      if (tourTimer) clearTimeout(tourTimer);
     };
-  }, [initialToolId, initialCategory, hydrateLocalPrefs, hydrateSavedDashboards, selectTool, setSelectedIntent, setActiveStudioView, setActiveDrawer, addPipelineStep, setVibeDashboard]);
+  }, [initialToolId, initialCategory, hydrateLocalPrefs, hydrateSavedDashboards, selectTool, setSelectedIntent, setActiveStudioView, setActiveDrawer, addPipelineStep, setVibeDashboard, setTourOpen]);
 
   useEffect(() => {
     applySystemBrainToDocument();
@@ -197,7 +214,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       </div>
 
       {/* Canva-inspired fixed bottom mobile app dock (desktop hidden >= 901px) */}
-      <nav className="mobile-app-dock" aria-label="Mobile app navigation">
+      <nav className="mobile-app-dock" data-tour="nav-mobile" aria-label="Mobile app navigation">
         <button
           type="button"
           className="mobile-dock-tab"
@@ -249,6 +266,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         <button
           type="button"
           className="mobile-dock-tab"
+          data-tour="ai-mobile"
           aria-pressed={activeDrawer === 'ai'}
           onClick={() => setActiveDrawer(activeDrawer === 'ai' ? 'none' : 'ai')}
         >
@@ -270,6 +288,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         </button>
       </nav>
 
+      <StudioGuideTutorial />
       <Suspense fallback={null}>
         <CommandPalette />
       </Suspense>

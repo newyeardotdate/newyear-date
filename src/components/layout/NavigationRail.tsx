@@ -37,6 +37,7 @@ export const NavigationRail: React.FC = () => {
   return (
     <nav
       className={`studio-rail ${railExpanded ? 'is-expanded' : ''}`}
+      data-tour="nav-desktop"
       aria-label="Main navigation"
     >
       <div className="rail-group rail-group-main">

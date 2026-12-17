@@ -131,6 +131,31 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v5');
+    expect(swText).toContain('newyear-shell-v6');
+  });
+
+  test('displays interactive Studio arrow onboarding tutorial on first visit and persists completion', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/studio', { waitUntil: 'domcontentloaded' });
+
+    const dialog = page.getByRole('dialog', { name: /Interactive Studio Guide/i });
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.tour-pointer-arrow')).toBeVisible();
+    await expect(page.locator('.tour-coach-card')).toContainText('Search & Hover Any Tool');
+
+    // Step 1 -> 5 through Do / Don't / Access instructions
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole('button', { name: /Next →/i }).click();
+    }
+    await expect(page.locator('.tour-coach-card')).toContainText('Verify Zero-Upload Proof Anytime');
+    await page.getByRole('button', { name: /Start Exploring ✓/i }).click();
+    await expect(dialog).toBeHidden();
+
+    // Persists in localStorage & stays re-triggerable from header guide icon
+    const stored = await page.evaluate(() => localStorage.getItem('newyear_studio_tour_v1'));
+    expect(stored).toBe('done');
+
+    await page.getByRole('button', { name: /Open interactive Studio guide/i }).click();
+    await expect(dialog).toBeVisible();
   });
 });

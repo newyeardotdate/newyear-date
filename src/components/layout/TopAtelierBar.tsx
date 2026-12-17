@@ -5,6 +5,7 @@ import {
   BookmarkStarIcon,
   CategoryGlyph,
   FolderDrawerIcon,
+  GuideCompassIcon,
   PanelDockIcon,
   PlusAddIcon,
   PrivacyLockIcon,
@@ -53,6 +54,8 @@ export const TopAtelierBar: React.FC = () => {
   const openSidePanel = useWorkspaceStore((s) => s.openSidePanel);
   const setTheme = useWorkspaceStore((s) => s.setTheme);
   const setCommandPaletteOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
+  const tourOpen = useWorkspaceStore((s) => s.tourOpen);
+  const setTourOpen = useWorkspaceStore((s) => s.setTourOpen);
   const selectTool = useWorkspaceStore((s) => s.selectTool);
 
   const [query, setQuery] = useState('');
@@ -85,6 +88,7 @@ export const TopAtelierBar: React.FC = () => {
         <button
           type="button"
           className="telemetry-pill"
+          data-tour="privacy"
           onClick={() => setActiveDrawer('rewards')}
           title={`Platform: ${hardware?.osLabel ?? 'Browser'} (${hardware?.deviceClass ?? 'desktop'}) · Nothing uploaded (${telemetry.outboundBytes} B outbound)`}
         >
@@ -108,7 +112,7 @@ export const TopAtelierBar: React.FC = () => {
 
       {/* Center Prominent Beginner-Friendly Search Bar */}
       <div className="header-search-wrap">
-        <div className="header-search-box">
+        <div className="header-search-box" data-tour="search">
           <SearchLensIcon size={15} />
           <input
             type="text"
@@ -245,7 +249,7 @@ export const TopAtelierBar: React.FC = () => {
         </button>
 
         {activeDrawer === 'none' && (
-          <button type="button" className="pill-btn desktop-header-action" onClick={openSidePanel}>
+          <button type="button" className="pill-btn desktop-header-action" data-tour="ai-desktop" onClick={openSidePanel}>
             <PanelDockIcon size={15} />
             <span>Local AI</span>
           </button>
@@ -263,6 +267,17 @@ export const TopAtelierBar: React.FC = () => {
         >
           <FullscreenGlyph active={isFullscreenActive} size={14} />
           <span className="fullscreen-label">{isFullscreenActive ? 'Exit Full Screen' : 'Full Screen'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="icon-circle-btn"
+          aria-pressed={tourOpen}
+          aria-label="Open interactive Studio guide"
+          title="Studio Hover Guide & Tutorial"
+          onClick={() => setTourOpen(!tourOpen)}
+        >
+          <GuideCompassIcon size={16} />
         </button>
 
         <button
