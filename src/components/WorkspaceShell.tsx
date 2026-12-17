@@ -98,8 +98,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         } else if (hostCfg.defaultView === 'recipes' && hostCfg.initialCategory) {
           setSelectedIntent(hostCfg.initialCategory);
           setActiveStudioView('tools');
-        } else if (window.innerWidth > 960) {
-          setActiveDrawer('ai');
         } else {
           setActiveDrawer('none');
         }

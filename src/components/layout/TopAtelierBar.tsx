@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { InstallAction } from '@/components/InstallAction';
 import {
-  BookmarkStarIcon,
   CategoryGlyph,
   FolderDrawerIcon,
   GuideCompassIcon,
@@ -44,7 +43,6 @@ export const TopAtelierBar: React.FC = () => {
   const isOnline = useOnlineStatus();
   const activeStudioView = useWorkspaceStore((s) => s.activeStudioView);
   const activeDrawer = useWorkspaceStore((s) => s.activeDrawer);
-  const favoriteIds = useWorkspaceStore((s) => s.favoriteIds);
   const telemetry = useWorkspaceStore((s) => s.telemetry);
   const hardware = useWorkspaceStore((s) => s.hardware);
   const theme = useWorkspaceStore((s) => s.theme);
@@ -207,12 +205,14 @@ export const TopAtelierBar: React.FC = () => {
       <div className="header-right">
         <button
           type="button"
-          className="icon-circle-btn desktop-header-action"
+          className="pill-btn-primary desktop-header-action"
+          style={{ height: 32, padding: '0 12px', fontSize: '0.76rem' }}
           aria-label="Choose a file from your computer"
-          title="Open file"
+          title="Upload a file to open in Studio"
           onClick={() => document.getElementById('forge-file-input')?.click()}
         >
-          <PlusAddIcon size={16} />
+          <PlusAddIcon size={14} />
+          <span>Upload</span>
         </button>
 
         <button
@@ -220,21 +220,10 @@ export const TopAtelierBar: React.FC = () => {
           className="icon-circle-btn"
           aria-pressed={activeStudioView === 'folders'}
           aria-label="Folders"
-          title="My Folders"
+          title="My Projects & Folders"
           onClick={() => setActiveStudioView('folders')}
         >
           <FolderDrawerIcon size={16} />
-        </button>
-
-        <button
-          type="button"
-          className="icon-circle-btn desktop-header-action"
-          aria-pressed={activeStudioView === 'favorites'}
-          aria-label="Saved tools"
-          title={`Saved (${favoriteIds.length})`}
-          onClick={() => setActiveStudioView('favorites')}
-        >
-          <BookmarkStarIcon size={16} filled={favoriteIds.length > 0} />
         </button>
 
         <button
@@ -248,7 +237,7 @@ export const TopAtelierBar: React.FC = () => {
           <span>Vault</span>
         </button>
 
-        {activeDrawer === 'none' && (
+        {activeDrawer !== 'ai' && (
           <button type="button" className="pill-btn desktop-header-action" data-tour="ai-desktop" onClick={openSidePanel}>
             <PanelDockIcon size={15} />
             <span>Local AI</span>

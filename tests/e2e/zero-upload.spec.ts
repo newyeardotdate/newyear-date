@@ -28,8 +28,9 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     expect(imgWidth).toBeGreaterThan(1000);
     await expect(page.locator('footer a[href="/architecture"]')).toBeVisible();
 
-    // Verify CPU Rack & WebGPU Capacitor drawer controls on /studio
+    // Verify CPU Rack & WebGPU Capacitor drawer controls on /studio (open on-demand Local AI drawer)
     await page.goto('/studio', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Local AI/i }).click();
     const rackBtn = page.getByRole('button', { name: /CPU \/ GPU Rack/i });
     await expect(rackBtn).toBeVisible();
     await rackBtn.click();
@@ -131,7 +132,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v8');
+    expect(swText).toContain('newyear-shell-v9');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {

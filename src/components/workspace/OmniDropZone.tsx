@@ -32,6 +32,74 @@ import {
 import { ToolErrorBoundary } from '@/components/workspace/ToolErrorBoundary';
 import { ToolWorkbench } from '@/components/workspace/ToolWorkbench';
 
+const STUDIO_LAUNCHERS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: CategoryId;
+  toolId: string;
+  badge: string;
+}[] = [
+  {
+    id: 'pdf',
+    title: 'PDF Visual Studio',
+    subtitle: 'Sign, edit, merge, split, annotate & redact PDFs',
+    category: 'pdf',
+    toolId: 'pdf-sign',
+    badge: '69 tools',
+  },
+  {
+    id: 'images',
+    title: 'Photo & Canvas',
+    subtitle: 'PhotoQuill filters, crop, text, frames & ICO',
+    category: 'images',
+    toolId: 'photo-editor',
+    badge: '112 tools',
+  },
+  {
+    id: 'media',
+    title: 'Media Timeline',
+    subtitle: 'Waveform trim, synth WAV, TTS & recorder',
+    category: 'media',
+    toolId: 'audio-trim',
+    badge: '49 tools',
+  },
+  {
+    id: 'business',
+    title: 'Docs & Invoices',
+    subtitle: 'Write docs, ATS check, diff & invoice PDFs',
+    category: 'business',
+    toolId: 'invoice-generator',
+    badge: '41 tools',
+  },
+  {
+    id: 'data',
+    title: 'Sheets & Charts',
+    subtitle: 'Clean CSV tables, plot charts & bundle ZIPs',
+    category: 'data',
+    toolId: 'csv-chart',
+    badge: '48 tools',
+  },
+  {
+    id: 'developer',
+    title: 'Calc & Dev Studio',
+    subtitle: 'Loan EMI, CSS glass, contrast, QR & JSON',
+    category: 'developer',
+    toolId: 'json-formatter',
+    badge: '166 tools',
+  },
+];
+
+const CANVA_HOME_TABS: { id: 'all' | CategoryId; label: string }[] = [
+  { id: 'all', label: 'All Studios' },
+  { id: 'pdf', label: 'PDF' },
+  { id: 'images', label: 'Photo & Canvas' },
+  { id: 'media', label: 'Video & Audio' },
+  { id: 'business', label: 'Docs & Invoices' },
+  { id: 'data', label: 'Data & CSV' },
+  { id: 'developer', label: 'Dev & Calc' },
+];
+
 const BEGINNER_GOALS: {
   title: string;
   subtitle: string;
@@ -39,40 +107,40 @@ const BEGINNER_GOALS: {
   toolId: string;
 }[] = [
   {
-    title: 'Edit or Shrink a PDF',
-    subtitle: 'Combine files, reduce size for email, sign, or hide private text',
+    title: 'Sign or Compress PDF',
+    subtitle: 'Place handwritten signatures or shrink PDFs under size limits',
     category: 'pdf',
     toolId: 'pdf-compress',
   },
   {
-    title: 'Convert & Fix Photos',
-    subtitle: 'Turn iPhone photos into JPG, resize, crop, or remove GPS info',
+    title: 'Convert & Enhance Photos',
+    subtitle: 'HEIC to JPG, Duotone, resize, crop, or strip GPS EXIF tags',
     category: 'images',
     toolId: 'heic-to-jpg',
   },
   {
-    title: 'Clean Spreadsheets',
-    subtitle: 'Preview large CSV tables, remove duplicate rows, or export JSON',
+    title: 'Chart & Clean CSV',
+    subtitle: 'Filter large CSV sheets, plot bar stats, or export clean JSON',
     category: 'data',
     toolId: 'csv-studio',
   },
   {
-    title: 'Format Text & Code',
-    subtitle: 'Tidy up messy JSON, count words, convert cases, or check links',
-    category: 'developer',
-    toolId: 'json-formatter',
-  },
-  {
-    title: 'Make QR or Invoices',
-    subtitle: 'Create Wi-Fi QR codes, print-ready invoices, or receipts',
+    title: 'Write Docs & Invoices',
+    subtitle: 'Draft invoices, score resumes, diff revisions, or save PDFs',
     category: 'business',
-    toolId: 'qr-generator',
+    toolId: 'invoice-generator',
   },
   {
-    title: 'Protect Private Files',
-    subtitle: 'Lock files with a password or generate strong random passwords',
-    category: 'security',
-    toolId: 'encrypt-file',
+    title: 'Generate Audio & WAV',
+    subtitle: 'Trim recordings, export pure frequency tones, or synthesize voice',
+    category: 'media',
+    toolId: 'tone-generator',
+  },
+  {
+    title: 'Loan EMI & Dev Tools',
+    subtitle: 'Compute loans, test RegEx, format JSON, or lock private files',
+    category: 'developer',
+    toolId: 'loan-calculator',
   },
 ];
 
@@ -92,6 +160,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
   const [vibePrompt, setVibePrompt] = useState('');
   const [vibeBusy, setVibeBusy] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [homeTab, setHomeTab] = useState<'all' | CategoryId>('all');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash.startsWith('#pack=')) {
@@ -282,11 +351,11 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
     <div
       style={{
         width: '100%',
-        maxWidth: 860,
+        maxWidth: 960,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 20,
+        gap: 18,
       }}
       data-dragging={isDragging ? 'true' : 'false'}
     >
@@ -305,42 +374,49 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
 
       {items.length === 0 && !activeTool ? (
         <>
-          {/* Editorial Header + Layout Organizer Trigger */}
-          <div style={{ textAlign: 'center', maxWidth: 680, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          {/* Canva-Organized Hero Greeting + Studio Category Pills */}
+          <div style={{ textAlign: 'center', maxWidth: 920, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <h1
               style={{
                 margin: 0,
-                fontSize: 'clamp(1.65rem, 2.9vw, 2.2rem)',
+                fontSize: 'clamp(1.6rem, 2.7vw, 2.1rem)',
                 fontWeight: 800,
                 letterSpacing: '-0.03em',
-                lineHeight: 1.24,
+                lineHeight: 1.2,
               }}
             >
-              Start every file fresh.{' '}
-              <span className="cursive-accent">Locally in your browser.</span>
+              What will you create today?{' '}
+              <span className="cursive-accent" style={{ display: 'inline-block' }}>Locally in your browser.</span>
             </h1>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              100% Client-Side Utility Workspace · 0 Bytes Uploaded · {TOOLS_MANIFEST.length} free tools + NewYear AI.
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+              Free client-side studio · 0 Bytes Uploaded · {TOOLS_MANIFEST.length} tools ready with zero sign-in.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
+
+            {/* Canva-style horizontal Studio Tab Strip */}
+            <div className="canva-studio-tabs" role="tablist" aria-label="Studio focus tabs">
+              {CANVA_HOME_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={homeTab === t.id}
+                  className={homeTab === t.id ? 'pill-btn-primary' : 'pill-btn'}
+                  style={{ height: 31, fontSize: '0.75rem', padding: '0 12px' }}
+                  onClick={() => setHomeTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
               <button
                 type="button"
                 className="pill-btn"
                 aria-pressed={customizeOpen}
-                style={{ height: 30, fontSize: '0.75rem' }}
+                style={{ height: 31, fontSize: '0.73rem', padding: '0 10px' }}
                 onClick={() => setCustomizeOpen((v) => !v)}
+                title="Customize Studio sections"
               >
                 <TuneSlidersIcon size={13} />
-                <span>Customize Dashboard</span>
-              </button>
-              <button
-                type="button"
-                className="pill-btn"
-                style={{ height: 30, fontSize: '0.75rem' }}
-                onClick={() => setActiveStudioView('vibe')}
-              >
-                <VibeFlowIcon size={13} />
-                <span>Open Vibe Builder</span>
+                <span>Layout</span>
               </button>
             </div>
           </div>
@@ -351,7 +427,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>Organize Your Dashboard</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                    Reorder or toggle blocks to match how you work. Preferences stay saved in your browser.
+                    Reorder or hide Studio Home blocks. Preferences stay saved in your browser.
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -377,11 +453,11 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {dashboardPrefs.sectionOrder.map((secId, idx) => {
                   const labels: Record<DashboardSectionId, string> = {
-                    vibe_prompt: 'Vibe Workflow (Prompt-to-Dashboard)',
-                    hero_features: 'Exclusive Hero Capabilities',
+                    vibe_prompt: 'Vibe Prompt & Dropzone',
+                    hero_features: 'OpenStudio Capabilities',
                     dropzone: 'File Dropzone & Quick Samples',
-                    popular_moves: 'Popular Moves',
-                    starter_packs: 'Starter Packs',
+                    popular_moves: 'Quick Tasks & Studios',
+                    starter_packs: 'Starter Packs & Pipelines',
                   };
                   const isHidden = dashboardPrefs.hiddenSections.includes(secId);
                   return (
@@ -426,6 +502,58 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
             </div>
           )}
 
+          {/* Primary Canva Launch-a-Studio Grid (Always Above the Fold) */}
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Open a Creative Studio
+                </span>
+                <span className="font-cursive" style={{ fontSize: '1.08rem' }}>
+                  instant browser canvas
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ height: 28, fontSize: '0.73rem', padding: '0 10px' }}
+                onClick={() => {
+                  setSelectedIntent(homeTab === 'all' ? null : homeTab);
+                  setActiveStudioView('tools');
+                }}
+              >
+                <CatalogGridIcon size={13} />
+                <span>Explore all {TOOLS_MANIFEST.length} tools →</span>
+              </button>
+            </div>
+
+            <div className="studio-launcher-grid">
+              {STUDIO_LAUNCHERS.filter((s) => homeTab === 'all' || s.category === homeTab).map((studio) => (
+                <button
+                  key={studio.id}
+                  type="button"
+                  className="studio-launcher-card"
+                  onClick={() => selectTool(studio.toolId)}
+                >
+                  <div className="studio-launcher-badge">
+                    <CategoryGlyph category={studio.category} size={20} />
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.86rem' }}>{studio.title}</span>
+                      <span className="mono" style={{ fontSize: '0.67rem', color: 'var(--text-muted)' }}>
+                        {studio.badge}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.35, marginTop: 2 }}>
+                      {studio.subtitle}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {dashboardPrefs.sectionOrder
             .filter((secId) => !dashboardPrefs.hiddenSections.includes(secId))
             .map((secId) => {
@@ -446,7 +574,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                         className="vibe-prompt-input"
                         value={vibePrompt}
                         onChange={(e) => setVibePrompt(e.target.value)}
-                        placeholder="Prompt-to-Dashboard: strip GPS, convert JPG, compress & zip"
+                        placeholder="Describe a workflow: strip GPS from photos, compress PDF, clean CSV..."
                         aria-label="Prompt-to-Dashboard Vibe Workflow input"
                       />
                       <button
@@ -455,7 +583,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                         style={{ height: 32, padding: '0 13px', fontSize: '0.78rem' }}
                         disabled={vibeBusy}
                       >
-                        {vibeBusy ? 'Building...' : 'Build Dashboard'}
+                        {vibeBusy ? 'Building...' : 'Build Workflow'}
                       </button>
                     </form>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
@@ -488,101 +616,17 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                 );
               }
 
-              if (secId === 'hero_features') {
-                return (
-                  <div key={secId} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                        <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                          Hero Capabilities
-                        </span>
-                        <span className="font-cursive" style={{ fontSize: '1.12rem' }}>
-                          only on newyear.date
-                        </span>
-                      </div>
-                      <span className="sunshine-pill">Zero Login · Zero API Credits</span>
-                    </div>
-
-                    <div className="hero-exclusive-grid">
-                      <button
-                        type="button"
-                        className="hero-exclusive-card"
-                        onClick={() => setActiveStudioView('vibe')}
-                      >
-                        <span className="sunshine-pill">Exclusive · Auto-Bridge</span>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Vibe Prompt-to-Dashboard</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.42 }}>
-                          Type any multi-step goal to generate editable, type-checked tool dashboards with automatic format bridging.
-                        </div>
-                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
-                          Open Vibe Builder →
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="hero-exclusive-card"
-                        onClick={() => setActiveDrawer('ai')}
-                      >
-                        <span className="sunshine-pill">Zero API Tokens</span>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>NewYear AI &amp; WebGPU RAG</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.42 }}>
-                          Query dropped PDFs/CSVs or find the right tool locally via MiniSearch vectors &amp; opt-in on-device LLMs.
-                        </div>
-                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
-                          Ask NewYear AI →
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="hero-exclusive-card"
-                        onClick={() => setActiveDrawer('rewards')}
-                      >
-                        <span className="sunshine-pill">0 B Outbound Monitor</span>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Verified Local Vault &amp; Workers</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.42 }}>
-                          Files stay in browser RAM and IndexedDB (`newyear_date_vault_v1`). Track zero-upload proof live.
-                        </div>
-                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
-                          Inspect Privacy Vault →
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="hero-exclusive-card"
-                        onClick={() => void launchVibePrompt('Convert HEIC photo to JPG then merge PDF')}
-                      >
-                        <span className="sunshine-pill">Stateless #r= + .json</span>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Shareable &amp; Portable Pipelines</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.42 }}>
-                          Share any custom workflow as a zero-login `#r=` link or drop `.newyear-dashboard.json` to reload anytime.
-                        </div>
-                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
-                          Try Auto-Bridged Flow →
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
-
               if (secId === 'dropzone') {
                 return (
-                  <div key={secId} className={`friendly-dropzone ${isDragging ? 'is-dragging' : ''}`}>
-                    <div className="dropzone-tray-badge" aria-hidden="true">
-                      <UploadTrayIcon size={20} />
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                  <div key={secId} className={`friendly-dropzone ${isDragging ? 'is-dragging' : ''}`} style={{ padding: '18px 18px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', alignItems: 'center' }}>
                       <button
                         type="button"
                         className="pill-btn-primary"
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <UploadTrayIcon size={16} />
-                        Choose File from Computer
+                        Drop or Choose File
                       </button>
                       <button
                         type="button"
@@ -595,33 +639,22 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                       <button
                         type="button"
                         className="pill-btn"
-                        onClick={() => {
-                          setSelectedIntent(null);
-                          setActiveStudioView('tools');
-                        }}
+                        onClick={() => setActiveStudioView('vibe')}
                       >
-                        <CatalogGridIcon size={15} />
-                        Browse All {TOOLS_MANIFEST.length} Tools
+                        <VibeFlowIcon size={15} />
+                        Open Vibe Builder
                       </button>
                     </div>
 
-                    <div className="format-chip-row" aria-label="Supported file types">
-                      <span className="format-chip">PDF</span>
-                      <span className="format-chip">JPG · PNG · HEIC · WebP</span>
-                      <span className="format-chip">CSV · JSON · YAML</span>
-                      <span className="format-chip">ZIP · .newyear-dashboard.json</span>
-                      <span className="format-chip">Text · Code · Links</span>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', alignItems: 'center', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                      <span>No file handy? Try a sample:</span>
-                      <button type="button" className="pill-btn" style={{ height: 26, fontSize: '0.72rem', padding: '0 9px' }} onClick={() => void loadSample('pdf')}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', alignItems: 'center', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      <span>Supports PDF, JPG, PNG, HEIC, CSV, JSON, Audio, Video &amp; ZIP · Try a sample:</span>
+                      <button type="button" className="pill-btn" style={{ height: 25, fontSize: '0.71rem', padding: '0 9px' }} onClick={() => void loadSample('pdf')}>
                         Sample PDF
                       </button>
-                      <button type="button" className="pill-btn" style={{ height: 26, fontSize: '0.72rem', padding: '0 9px' }} onClick={() => void loadSample('image')}>
+                      <button type="button" className="pill-btn" style={{ height: 25, fontSize: '0.71rem', padding: '0 9px' }} onClick={() => void loadSample('image')}>
                         Sample Photo
                       </button>
-                      <button type="button" className="pill-btn" style={{ height: 26, fontSize: '0.72rem', padding: '0 9px' }} onClick={() => void loadSample('csv')}>
+                      <button type="button" className="pill-btn" style={{ height: 25, fontSize: '0.71rem', padding: '0 9px' }} onClick={() => void loadSample('csv')}>
                         Sample Spreadsheet
                       </button>
                     </div>
@@ -676,14 +709,14 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                   <div key={secId} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                        Popular Moves
+                        Quick Tasks
                       </span>
-                      <span className="font-cursive" style={{ fontSize: '1.12rem' }}>
+                      <span className="font-cursive" style={{ fontSize: '1.1rem' }}>
                         one tap &amp; done
                       </span>
                     </div>
                     <div className="goal-grid" role="group" aria-label="Popular tasks">
-                      {BEGINNER_GOALS.map((goal) => (
+                      {BEGINNER_GOALS.filter((g) => homeTab === 'all' || g.category === homeTab).map((goal) => (
                         <button
                           key={goal.toolId}
                           type="button"
@@ -694,8 +727,8 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                             <CategoryGlyph category={goal.category} size={18} />
                           </div>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, fontSize: '0.86rem' }}>{goal.title}</div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.38, marginTop: 2 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{goal.title}</div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.38, marginTop: 2 }}>
                               {goal.subtitle}
                             </div>
                           </div>
@@ -706,13 +739,93 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                 );
               }
 
+              if (secId === 'hero_features') {
+                return (
+                  <div key={secId} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                        <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                          Built-In Capabilities
+                        </span>
+                        <span className="font-cursive" style={{ fontSize: '1.1rem' }}>
+                          zero login, zero upload
+                        </span>
+                      </div>
+                      <span className="sunshine-pill">Runs 100% On Your Device</span>
+                    </div>
+
+                    <div className="hero-exclusive-grid">
+                      <button
+                        type="button"
+                        className="hero-exclusive-card"
+                        onClick={() => setActiveStudioView('vibe')}
+                      >
+                        <span className="sunshine-pill">Auto-Bridged Steps</span>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Prompt-to-Dashboard</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          Describe any multi-step task to build a clean pipeline that chains file formats automatically.
+                        </div>
+                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
+                          Open Vibe Builder →
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="hero-exclusive-card"
+                        onClick={() => setActiveDrawer('ai')}
+                      >
+                        <span className="sunshine-pill">Zero API Credits</span>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>NewYear AI &amp; GPU Rack</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          Search all {TOOLS_MANIFEST.length} tools or ask questions about dropped documents offline using WebGPU.
+                        </div>
+                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
+                          Ask NewYear AI →
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="hero-exclusive-card"
+                        onClick={() => setActiveDrawer('rewards')}
+                      >
+                        <span className="sunshine-pill">Live Privacy Proof</span>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>On-Device Storage Vault</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          Every document stays in local browser memory with a live network monitor verifying 0 bytes uploaded.
+                        </div>
+                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
+                          Inspect Privacy Vault →
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="hero-exclusive-card"
+                        onClick={() => void launchVibePrompt('Convert HEIC photo to JPG then merge PDF')}
+                      >
+                        <span className="sunshine-pill">One-Click Share</span>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Portable Workflow Links</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          Save or share reusable multi-step recipes by link or portable workspace file without creating an account.
+                        </div>
+                        <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--hint)', marginTop: 'auto' }}>
+                          Try Sample Workflow →
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div key={secId} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                      Starter Packs
+                      Ready-Made Recipes
                     </span>
-                    <span className="font-cursive" style={{ fontSize: '1.12rem' }}>
+                    <span className="font-cursive" style={{ fontSize: '1.1rem' }}>
                       zero setup needed
                     </span>
                   </div>

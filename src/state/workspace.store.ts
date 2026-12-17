@@ -33,7 +33,7 @@ export interface DashboardLayoutPrefs {
 }
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutPrefs = {
-  sectionOrder: ['vibe_prompt', 'hero_features', 'dropzone', 'popular_moves', 'starter_packs'],
+  sectionOrder: ['vibe_prompt', 'dropzone', 'popular_moves', 'starter_packs', 'hero_features'],
   hiddenSections: [],
 };
 

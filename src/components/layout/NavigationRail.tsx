@@ -58,35 +58,8 @@ export const NavigationRail: React.FC = () => {
         <button
           type="button"
           className="rail-item"
-          aria-current={activeStudioView === 'vibe' ? 'page' : undefined}
-          title="Vibe Workflow (Prompt-to-Dashboard)"
-          onClick={() => setActiveStudioView('vibe')}
-        >
-          <VibeFlowIcon size={18} />
-          <span className="rail-label">Vibe Flow</span>
-        </button>
-
-        <button
-          type="button"
-          className="rail-item"
-          aria-current={activeStudioView === 'folders' ? 'page' : undefined}
-          title={`My Folders (${folders.length})`}
-          onClick={() => setActiveStudioView('folders')}
-        >
-          <FolderDrawerIcon size={18} />
-          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
-            <span>Folders</span>
-            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
-              {folders.length}
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="rail-item"
           aria-current={activeStudioView === 'tools' && selectedIntent === null ? 'page' : undefined}
-          title={`All Tools (${TOOLS_MANIFEST.length})`}
+          title={`All Tools & Studios (${TOOLS_MANIFEST.length})`}
           onClick={() => {
             setSelectedIntent(null);
             setActiveStudioView('tools');
@@ -94,7 +67,7 @@ export const NavigationRail: React.FC = () => {
         >
           <CatalogGridIcon size={18} />
           <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
-            <span>All Tools</span>
+            <span>Studios</span>
             <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
               {TOOLS_MANIFEST.length}
             </span>
@@ -104,41 +77,46 @@ export const NavigationRail: React.FC = () => {
         <button
           type="button"
           className="rail-item"
+          aria-current={activeStudioView === 'folders' ? 'page' : undefined}
+          title={`My Folders & Projects (${folders.length})`}
+          onClick={() => setActiveStudioView('folders')}
+        >
+          <FolderDrawerIcon size={18} />
+          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
+            <span>Projects</span>
+            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
+              {folders.length}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="rail-item"
+          aria-current={activeStudioView === 'vibe' ? 'page' : undefined}
+          title="Vibe Workflow (Prompt-to-Dashboard)"
+          onClick={() => setActiveStudioView('vibe')}
+        >
+          <VibeFlowIcon size={18} />
+          <span className="rail-label">Vibe AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="rail-item"
           aria-pressed={activeDrawer === 'pipeline'}
-          title="Multi-Step Workflows"
+          title="Multi-Step Recipes"
           onClick={() => setActiveDrawer('pipeline')}
         >
           <PipelineBridgeIcon size={18} />
-          <span className="rail-label">Multi-Step</span>
-        </button>
-
-        <button
-          type="button"
-          className="rail-item rail-mobile-only"
-          aria-pressed={activeDrawer === 'ai'}
-          title="Ask NewYear AI & GPU Rack"
-          onClick={() => setActiveDrawer('ai')}
-        >
-          <GuideCompassIcon size={18} />
-          <span className="rail-label">NewYear AI</span>
-        </button>
-
-        <button
-          type="button"
-          className="rail-item rail-mobile-only"
-          aria-pressed={activeDrawer === 'rewards'}
-          title="Privacy & Progress Vault"
-          onClick={() => setActiveDrawer('rewards')}
-        >
-          <VaultSealIcon size={18} />
-          <span className="rail-label">Vault</span>
+          <span className="rail-label">Recipes</span>
         </button>
 
         <button
           type="button"
           className="rail-item"
           aria-current={activeStudioView === 'favorites' ? 'page' : undefined}
-          title={`Saved (${favoriteIds.length})`}
+          title={`Saved Tools (${favoriteIds.length})`}
           onClick={() => setActiveStudioView('favorites')}
         >
           <BookmarkStarIcon size={18} filled={favoriteIds.length > 0} />
@@ -166,48 +144,70 @@ export const NavigationRail: React.FC = () => {
           </span>
         </button>
 
-        <div className="rail-divider" />
+        <button
+          type="button"
+          className="rail-item rail-mobile-only"
+          aria-pressed={activeDrawer === 'ai'}
+          title="Ask NewYear AI & GPU Rack"
+          onClick={() => setActiveDrawer('ai')}
+        >
+          <GuideCompassIcon size={18} />
+          <span className="rail-label">NewYear AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="rail-item rail-mobile-only"
+          aria-pressed={activeDrawer === 'rewards'}
+          title="Privacy & Progress Vault"
+          onClick={() => setActiveDrawer('rewards')}
+        >
+          <VaultSealIcon size={18} />
+          <span className="rail-label">Vault</span>
+        </button>
 
         {railExpanded && (
-          <div
-            style={{
-              padding: '2px 10px 4px',
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: 'var(--text-muted)',
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Categories ({HUMAN_INTENT_PILLS.length})
-          </div>
-        )}
-
-        {HUMAN_INTENT_PILLS.map((cat) => {
-          const isCatActive = activeStudioView === 'tools' && selectedIntent === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              className="rail-item"
-              style={{ height: 34 }}
-              aria-pressed={isCatActive}
-              title={`${cat.label} (${cat.count})`}
-              onClick={() => {
-                setSelectedIntent(cat.id);
-                setActiveStudioView('tools');
+          <>
+            <div className="rail-divider" />
+            <div
+              style={{
+                padding: '2px 10px 4px',
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
               }}
             >
-              <CategoryGlyph category={cat.id} size={16} />
-              <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1, fontSize: '0.8rem' }}>
-                <span>{cat.shortLabel}</span>
-                <span className="mono rail-count" style={{ fontSize: '0.7rem', opacity: 0.7 }}>
-                  {cat.count}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+              Categories ({HUMAN_INTENT_PILLS.length})
+            </div>
+            {HUMAN_INTENT_PILLS.map((cat) => {
+              const isCatActive = activeStudioView === 'tools' && selectedIntent === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="rail-item"
+                  style={{ height: 34 }}
+                  aria-pressed={isCatActive}
+                  title={`${cat.label} (${cat.count})`}
+                  onClick={() => {
+                    setSelectedIntent(cat.id);
+                    setActiveStudioView('tools');
+                  }}
+                >
+                  <CategoryGlyph category={cat.id} size={16} />
+                  <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1, fontSize: '0.8rem' }}>
+                    <span>{cat.shortLabel}</span>
+                    <span className="mono rail-count" style={{ fontSize: '0.7rem', opacity: 0.7 }}>
+                      {cat.count}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        )}
 
         {railExpanded && items.length > 0 && (
           <>
@@ -285,7 +285,7 @@ export const NavigationRail: React.FC = () => {
           onClick={toggleRail}
         >
           <RailCollapseIcon expanded={railExpanded} size={18} />
-          <span className="rail-label">Collapse</span>
+          <span className="rail-label">{railExpanded ? 'Collapse' : 'More'}</span>
         </button>
       </div>
     </nav>
