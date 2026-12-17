@@ -82,7 +82,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export const OmniDropZone: React.FC = () => {
+export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialToolId }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showTuneSettings, setShowTuneSettings] = useState(false);
@@ -269,7 +269,10 @@ export const OmniDropZone: React.FC = () => {
 
   const primaryItem = items[0];
   const contextualTools = primaryItem ? getToolsForDetectedKind(primaryItem.sniff.kind) : [];
-  const activeTool = selectedToolId ? getToolById(selectedToolId) : contextualTools[0];
+  const sawToolSelectionRef = useRef(false);
+  if (selectedToolId) sawToolSelectionRef.current = true;
+  const effectiveToolId = selectedToolId ?? (!sawToolSelectionRef.current ? initialToolId ?? null : null);
+  const activeTool = effectiveToolId ? getToolById(effectiveToolId) : contextualTools[0];
   const isFavorite = activeTool ? favoriteIds.includes(activeTool.id) : false;
   const activeFolder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
   const isInFolder = activeTool && activeFolder ? activeFolder.toolIds.includes(activeTool.id) : false;

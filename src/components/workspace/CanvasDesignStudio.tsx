@@ -7,6 +7,27 @@ import { UploadTrayIcon } from '@/components/icons/AtelierIcons';
 type DesignTab = 'canvas' | 'adjust' | 'text' | 'colors';
 type FrameStyle = 'none' | 'macos' | 'phone' | 'shadow';
 type FontStyleKind = 'sans' | 'cursive' | 'mono';
+type PixelEffect =
+  | 'none'
+  | 'sharpen'
+  | 'emboss'
+  | 'sketch'
+  | 'pixelate'
+  | 'halftone'
+  | 'posterize'
+  | 'threshold'
+  | 'duotone'
+  | 'vignette'
+  | 'grain'
+  | 'protanopia'
+  | 'greenscreen';
+
+interface BrushStroke {
+  id: string;
+  color: string;
+  sizePx: number;
+  points: { xPct: number; yPct: number }[];
+}
 
 interface TextLayer {
   id: string;
@@ -62,10 +83,200 @@ function defaultPresetForSlug(slug: string): string {
 function defaultTabForSlug(slug: string): DesignTab {
   if (slug.includes('color') || slug.includes('palette')) return 'colors';
   if (slug.includes('meme') || slug.includes('text') || slug.includes('caption') || slug.includes('watermark')) return 'text';
-  if (slug.includes('filter') || slug.includes('blur') || slug.includes('redact') || slug.includes('grayscale') || slug.includes('sepia') || slug.includes('invert') || slug.includes('sharpen')) {
+  if (
+    slug.includes('filter') ||
+    slug.includes('blur') ||
+    slug.includes('redact') ||
+    slug.includes('grayscale') ||
+    slug.includes('sepia') ||
+    slug.includes('invert') ||
+    slug.includes('sharpen') ||
+    slug.includes('emboss') ||
+    slug.includes('edge-detection') ||
+    slug.includes('pixel-art') ||
+    slug.includes('halftone') ||
+    slug.includes('duotone') ||
+    slug.includes('vignette') ||
+    slug.includes('film-grain') ||
+    slug.includes('color-blindness') ||
+    slug.includes('hue') ||
+    slug.includes('draw') ||
+    slug.includes('paint')
+  ) {
     return 'adjust';
   }
   return 'canvas';
+}
+
+function defaultEffectForSlug(slug: string): PixelEffect {
+  if (slug.includes('sharpen')) return 'sharpen';
+  if (slug.includes('emboss')) return 'emboss';
+  if (slug.includes('edge-detection') || slug.includes('sketch')) return 'sketch';
+  if (slug.includes('pixel-art') || slug.includes('pixelate')) return 'pixelate';
+  if (slug.includes('halftone')) return 'halftone';
+  if (slug.includes('posterize')) return 'posterize';
+  if (slug.includes('threshold')) return 'threshold';
+  if (slug.includes('duotone')) return 'duotone';
+  if (slug.includes('vignette')) return 'vignette';
+  if (slug.includes('film-grain') || slug.includes('grain')) return 'grain';
+  if (slug.includes('color-blindness')) return 'protanopia';
+  if (slug.includes('green-screen')) return 'greenscreen';
+  return 'none';
+}
+
+function applyPixelEffectToCanvas(ctx: CanvasRenderingContext2D, w: number, h: number, effect: PixelEffect): void {
+  if (effect === 'none') return;
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  if (effect === 'sharpen' || effect === 'emboss' || effect === 'sketch') {
+    const src = new Uint8ClampedArray(d);
+    const k =
+      effect === 'sharpen'
+        ? [0, -1, 0, -1, 5, -1, 0, -1, 0]
+        : effect === 'emboss'
+          ? [-2, -1, 0, -1, 1, 1, 0, 1, 2]
+          : [-1, -1, -1, -1, 8, -1, -1, -1, -1];
+    const bias = effect === 'emboss' ? 128 : 0;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        let r = bias;
+        let g = bias;
+        let b = bias;
+        let ki = 0;
+        for (let ky = -1; ky <= 1; ky++) {
+          const rowOff = (y + ky) * w;
+          for (let kx = -1; kx <= 1; kx++) {
+            const p = (rowOff + (x + kx)) * 4;
+            const wt = k[ki++];
+            r += src[p] * wt;
+            g += src[p + 1] * wt;
+            b += src[p + 2] * wt;
+          }
+        }
+        const out = (y * w + x) * 4;
+        if (effect === 'sketch') {
+          const edge = Math.min(255, Math.max(0, 255 - Math.round((r + g + b) / 3)));
+          d[out] = edge;
+          d[out + 1] = edge;
+          d[out + 2] = edge;
+        } else {
+          d[out] = r < 0 ? 0 : r > 255 ? 255 : r;
+          d[out + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+          d[out + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return;
+  }
+
+  if (effect === 'pixelate' || effect === 'halftone') {
+    const step = Math.max(6, Math.round(Math.min(w, h) / 72));
+    if (effect === 'pixelate') {
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const p = (Math.min(h - 1, y + (step >> 1)) * w + Math.min(w - 1, x + (step >> 1))) * 4;
+          ctx.fillStyle = `rgb(${d[p]},${d[p + 1]},${d[p + 2]})`;
+          ctx.fillRect(x, y, step, step);
+        }
+      }
+    } else {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#1D1D1F';
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const p = (Math.min(h - 1, y + (step >> 1)) * w + Math.min(w - 1, x + (step >> 1))) * 4;
+          const lum = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+          const r = Math.max(0.8, (1 - lum) * (step * 0.55));
+          ctx.beginPath();
+          ctx.arc(x + step / 2, y + step / 2, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    return;
+  }
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxDistSq = cx * cx + cy * cy || 1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      if (effect === 'posterize') {
+        d[i] = Math.round(r / 64) * 64;
+        d[i + 1] = Math.round(g / 64) * 64;
+        d[i + 2] = Math.round(b / 64) * 64;
+      } else if (effect === 'threshold') {
+        const bw = lum >= 128 ? 255 : 0;
+        d[i] = bw;
+        d[i + 1] = bw;
+        d[i + 2] = bw;
+      } else if (effect === 'duotone') {
+        const t = lum / 255;
+        d[i] = Math.round(28 + t * (242 - 28));
+        d[i + 1] = Math.round(20 + t * (95 - 20));
+        d[i + 2] = Math.round(32 + t * (108 - 32));
+      } else if (effect === 'vignette') {
+        const dx = x - cx;
+        const dy = y - cy;
+        const vig = 1 - Math.min(0.75, ((dx * dx + dy * dy) / maxDistSq) * 0.85);
+        d[i] = Math.round(r * vig);
+        d[i + 1] = Math.round(g * vig);
+        d[i + 2] = Math.round(b * vig);
+      } else if (effect === 'grain') {
+        const n = (Math.sin(i * 12.9898) * 43758.5453 - Math.floor(Math.sin(i * 12.9898) * 43758.5453) - 0.5) * 34;
+        d[i] = Math.max(0, Math.min(255, r + n));
+        d[i + 1] = Math.max(0, Math.min(255, g + n));
+        d[i + 2] = Math.max(0, Math.min(255, b + n));
+      } else if (effect === 'protanopia') {
+        d[i] = Math.min(255, Math.round(0.567 * r + 0.433 * g));
+        d[i + 1] = Math.min(255, Math.round(0.558 * r + 0.442 * g));
+        d[i + 2] = Math.min(255, Math.round(0.242 * g + 0.758 * b));
+      } else if (effect === 'greenscreen') {
+        if (g > 110 && g > r * 1.18 && g > b * 1.18) {
+          d[i + 3] = 0;
+        }
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+async function buildIcoFromCanvas(sourceCanvas: HTMLCanvasElement): Promise<Uint8Array> {
+  const iconCanvas = document.createElement('canvas');
+  iconCanvas.width = 64;
+  iconCanvas.height = 64;
+  const ictx = iconCanvas.getContext('2d');
+  if (ictx) {
+    ictx.drawImage(sourceCanvas, 0, 0, 64, 64);
+  }
+  const pngBlob = await new Promise<Blob>((resolve, reject) =>
+    iconCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('ICO PNG encode failed'))), 'image/png'),
+  );
+  const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+  const out = new Uint8Array(22 + pngBytes.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint16(0, 0, true);
+  dv.setUint16(2, 1, true); // ICO type
+  dv.setUint16(4, 1, true); // 1 image
+  out[6] = 64; // width
+  out[7] = 64; // height
+  out[8] = 0;
+  out[9] = 0;
+  dv.setUint16(10, 1, true);
+  dv.setUint16(12, 32, true);
+  dv.setUint32(14, pngBytes.length, true);
+  dv.setUint32(18, 22, true);
+  out.set(pngBytes, 22);
+  return out;
 }
 
 export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
@@ -113,8 +324,19 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   const [sepiaPct, setSepiaPct] = useState(tool.slug.includes('sepia') ? 90 : 0);
   const [grayscalePct, setGrayscalePct] = useState(tool.slug.includes('grayscale') ? 100 : 0);
   const [invertPct, setInvertPct] = useState(tool.slug.includes('invert') ? 100 : 0);
+  const [hueDeg, setHueDeg] = useState(0);
+  const [pixelEffect, setPixelEffect] = useState<PixelEffect>(() => defaultEffectForSlug(tool.slug));
   const [rotateDeg, setRotateDeg] = useState<0 | 90 | 180 | 270>(0);
   const [flipH, setFlipH] = useState(false);
+
+  // Brush Draw Mode & Layers
+  const [brushMode, setBrushMode] = useState(
+    tool.slug.includes('draw') || tool.slug.includes('paint') || tool.slug.includes('freehand'),
+  );
+  const [brushColor, setBrushColor] = useState('#B91C2B');
+  const [brushSize, setBrushSize] = useState(8);
+  const [strokes, setStrokes] = useState<BrushStroke[]>([]);
+  const activeStrokeIdRef = useRef<string | null>(null);
 
   // Layers
   const [textLayers, setTextLayers] = useState<TextLayer[]>(() =>
@@ -150,6 +372,8 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   useEffect(() => {
     setTab(defaultTabForSlug(tool.slug));
     setPresetId(defaultPresetForSlug(tool.slug));
+    setPixelEffect(defaultEffectForSlug(tool.slug));
+    setBrushMode(tool.slug.includes('draw') || tool.slug.includes('paint') || tool.slug.includes('freehand'));
   }, [tool.slug]);
 
   useEffect(() => {
@@ -255,7 +479,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
 
     if (loadedBitmap) {
       ctx.save();
-      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) blur(${blurPx}px) sepia(${sepiaPct}%) grayscale(${grayscalePct}%) invert(${invertPct}%)`;
+      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) blur(${blurPx}px) sepia(${sepiaPct}%) grayscale(${grayscalePct}%) invert(${invertPct}%) hue-rotate(${hueDeg}deg)`;
       const cx = padX + innerW / 2;
       const cy = padY + headerOffset + (innerH - headerOffset) / 2;
       ctx.translate(cx, cy);
@@ -282,6 +506,10 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
 
     ctx.restore();
 
+    if (pixelEffect !== 'none') {
+      applyPixelEffectToCanvas(ctx, w, h, pixelEffect);
+    }
+
     if (frame === 'phone') {
       ctx.strokeStyle = '#1D1D1F';
       ctx.lineWidth = Math.max(8, Math.round(w * 0.018));
@@ -294,6 +522,25 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     for (const box of redactions) {
       ctx.fillStyle = '#111113';
       ctx.fillRect(box.xPct * w, box.yPct * h, box.wPct * w, box.hPct * h);
+    }
+
+    // 3b. Freehand Brush Strokes
+    for (const stroke of strokes) {
+      if (stroke.points.length === 0) continue;
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = Math.max(2, (stroke.sizePx / 1080) * w);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      stroke.points.forEach((pt, idx) => {
+        const px = pt.xPct * w;
+        const py = pt.yPct * h;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 4. Draggable Text Overlays
@@ -328,9 +575,12 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     sepiaPct,
     grayscalePct,
     invertPct,
+    hueDeg,
+    pixelEffect,
     rotateDeg,
     flipH,
     redactions,
+    strokes,
     textLayers,
   ]);
 
@@ -339,10 +589,18 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   }, [redrawArtboard]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!canvasRef.current || textLayers.length === 0) return;
+    if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const xPct = (e.clientX - rect.left) / rect.width;
-    const yPct = (e.clientY - rect.top) / rect.height;
+    const xPct = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+    const yPct = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / rect.height));
+    if (brushMode) {
+      const id = `stroke-${Date.now()}`;
+      activeStrokeIdRef.current = id;
+      canvasRef.current.setPointerCapture(e.pointerId);
+      setStrokes((prev) => [...prev, { id, color: brushColor, sizePx: brushSize, points: [{ xPct, yPct }] }]);
+      return;
+    }
+    if (textLayers.length === 0) return;
     // Pick nearest text layer within hit radius
     let bestId: string | null = null;
     let bestDist = 0.25;
@@ -360,31 +618,51 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!dragLayerId || !canvasRef.current) return;
+    if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const xPct = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
-    const yPct = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
-    setTextLayers((prev) => prev.map((l) => (l.id === dragLayerId ? { ...l, xPct, yPct } : l)));
+    const xPct = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+    const yPct = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / rect.height));
+    if (brushMode && activeStrokeIdRef.current) {
+      const sid = activeStrokeIdRef.current;
+      setStrokes((prev) => prev.map((st) => (st.id === sid ? { ...st, points: [...st.points, { xPct, yPct }] } : st)));
+      return;
+    }
+    if (!dragLayerId) return;
+    setTextLayers((prev) =>
+      prev.map((l) =>
+        l.id === dragLayerId
+          ? { ...l, xPct: Math.max(0.05, Math.min(0.95, xPct)), yPct: Math.max(0.05, Math.min(0.95, yPct)) }
+          : l,
+      ),
+    );
   };
 
-  const handleExport = async (fmt: 'png' | 'jpeg' | 'webp' | 'pdf') => {
+  const handleExport = async (fmt: 'png' | 'jpeg' | 'webp' | 'pdf' | 'ico') => {
     if (!canvasRef.current) return;
     setBusy(true);
     try {
-      const mime = fmt === 'png' || fmt === 'pdf' ? 'image/png' : `image/${fmt}`;
-      const blob = await new Promise<Blob>((resolve, reject) =>
-        canvasRef.current!.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), mime, 0.92),
-      );
-
-      let finalBlob = blob;
-      let finalMime = mime;
+      let finalBlob: Blob;
+      let finalMime: string;
       let ext: string = fmt === 'jpeg' ? 'jpg' : fmt;
 
-      if (fmt === 'pdf') {
-        const pdfBytes = await imagesToPdf([{ buffer: await blob.arrayBuffer(), mime: 'image/png' }]);
-        finalBlob = new Blob([pdfBytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
-        finalMime = 'application/pdf';
-        ext = 'pdf';
+      if (fmt === 'ico') {
+        const icoBytes = await buildIcoFromCanvas(canvasRef.current);
+        finalBlob = new Blob([icoBytes as Uint8Array<ArrayBuffer>], { type: 'image/x-icon' });
+        finalMime = 'image/x-icon';
+        ext = 'ico';
+      } else {
+        const mime = fmt === 'png' || fmt === 'pdf' ? 'image/png' : `image/${fmt}`;
+        const blob = await new Promise<Blob>((resolve, reject) =>
+          canvasRef.current!.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), mime, 0.92),
+        );
+        finalBlob = blob;
+        finalMime = mime;
+        if (fmt === 'pdf') {
+          const pdfBytes = await imagesToPdf([{ buffer: await blob.arrayBuffer(), mime: 'image/png' }]);
+          finalBlob = new Blob([pdfBytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+          finalMime = 'application/pdf';
+          ext = 'pdf';
+        }
       }
 
       const base = (imageFile?.name || tool.slug).replace(/\.[^.]+$/, '');
@@ -586,13 +864,80 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
                 setSepiaPct(0);
                 setGrayscalePct(0);
                 setInvertPct(0);
+                setHueDeg(0);
+                setPixelEffect('none');
                 setRedactions([]);
+                setStrokes([]);
               }}
             >
               Reset
             </button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>PhotoQuill Effects:</span>
+            {(
+              [
+                ['none', 'Normal'],
+                ['sharpen', 'Sharpen'],
+                ['emboss', 'Emboss'],
+                ['sketch', 'Edge Sketch'],
+                ['pixelate', 'Pixelate'],
+                ['halftone', 'Halftone'],
+                ['posterize', 'Posterize'],
+                ['threshold', 'Threshold'],
+                ['duotone', 'Duotone'],
+                ['vignette', 'Vignette'],
+                ['grain', 'Film Grain'],
+                ['protanopia', 'Color-Blind Sim'],
+              ] as const
+            ).map(([efId, efLabel]) => (
+              <button
+                key={efId}
+                type="button"
+                className={pixelEffect === efId ? 'pill-btn-primary' : 'pill-btn'}
+                style={{ height: 25, fontSize: '0.7rem', padding: '0 8px' }}
+                onClick={() => setPixelEffect(efId)}
+              >
+                {efLabel}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              className={brushMode ? 'pill-btn-primary' : 'pill-btn'}
+              style={{ height: 27, fontSize: '0.72rem' }}
+              onClick={() => setBrushMode((v) => !v)}
+            >
+              {brushMode ? 'Brush Active (Drag Canvas)' : 'Brush Draw'}
+            </button>
+            {brushMode && (
+              <>
+                <input
+                  type="color"
+                  value={brushColor}
+                  aria-label="Brush color"
+                  onChange={(e) => setBrushColor(e.target.value)}
+                  style={{ width: 28, height: 26, border: 'none', background: 'transparent' }}
+                />
+                <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Size {brushSize}
+                  <input type="range" min={2} max={36} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} />
+                </label>
+              </>
+            )}
+            {strokes.length > 0 && (
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ height: 27, fontSize: '0.72rem' }}
+                onClick={() => setStrokes((prev) => prev.slice(0, -1))}
+              >
+                Undo Brush ({strokes.length})
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Brightness ({brightness}%)
               <input type="range" min={40} max={180} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} />
@@ -604,6 +949,10 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Vibrance ({saturation}%)
               <input type="range" min={0} max={200} value={saturation} onChange={(e) => setSaturation(Number(e.target.value))} />
+            </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Hue Shift ({hueDeg}°)
+              <input type="range" min={-180} max={180} value={hueDeg} onChange={(e) => setHueDeg(Number(e.target.value))} />
             </label>
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Blur ({blurPx}px)
@@ -729,8 +1078,14 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
           ref={canvasRef}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handleCanvasPointerMove}
-          onPointerUp={() => setDragLayerId(null)}
-          onPointerCancel={() => setDragLayerId(null)}
+          onPointerUp={() => {
+            setDragLayerId(null);
+            activeStrokeIdRef.current = null;
+          }}
+          onPointerCancel={() => {
+            setDragLayerId(null);
+            activeStrokeIdRef.current = null;
+          }}
           style={{
             maxWidth: '100%',
             maxHeight: 420,
@@ -739,7 +1094,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
             borderRadius: 10,
             boxShadow: 'var(--shadow-card)',
             touchAction: 'none',
-            cursor: textLayers.length > 0 ? 'grab' : 'default',
+            cursor: brushMode ? 'crosshair' : textLayers.length > 0 ? 'grab' : 'default',
           }}
         />
       </div>
@@ -758,6 +1113,9 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
           </button>
           <button type="button" className="pill-btn" disabled={busy} onClick={() => void handleExport('webp')}>
             WebP
+          </button>
+          <button type="button" className="pill-btn" disabled={busy} onClick={() => void handleExport('ico')}>
+            ICO
           </button>
           <button type="button" className="pill-btn" disabled={busy} onClick={() => void handleExport('pdf')}>
             PDF

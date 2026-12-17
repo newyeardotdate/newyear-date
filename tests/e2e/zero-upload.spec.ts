@@ -131,7 +131,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v7');
+    expect(swText).toContain('newyear-shell-v8');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
@@ -188,7 +188,46 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const stored = await page.evaluate(() => localStorage.getItem('newyear_studio_tour_v1'));
     expect(stored).toBe('done');
 
-    await page.getByRole('button', { name: /Open interactive Studio guide/i }).click();
+    await expect(page.getByRole('button', { name: /Open interactive Studio guide/i }).first()).toBeVisible();
+    await page.getByRole('button', { name: /Open interactive Studio guide/i }).first().click();
     await expect(dialog).toBeVisible();
+  });
+
+  test('runs MediaTimelineStudio Tone & WAV export on mobile without overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools/tone-generator', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('tab', { name: /Tone, Noise & Metronome/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Export Tone WAV/i }).click();
+    await expect(page.locator('a[download$=".wav"]').first()).toBeVisible({ timeout: 10000 });
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(noOverflow).toBe(true);
+  });
+
+  test('runs DocumentWordStudio Business Invoice builder & local PDF export', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/tools/invoice-generator', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('tab', { name: /Invoice & Forms/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Subtotal:/i)).toBeVisible();
+    await page.getByRole('button', { name: /Save & Download PDF/i }).click();
+    await expect(page.locator('a[download$=".pdf"]').first()).toBeVisible({ timeout: 10000 });
+  });
+
+  test('runs DataSpreadsheetStudio CSV Chart, Interactive Calculator & PhotoQuill ICO', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/tools/csv-chart', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('tab', { name: /Charts & Stats/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/StdDev:/i)).toBeVisible();
+
+    await page.goto('/tools/loan-calculator', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('tab', { name: /Calculators/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/\/ mo/i)).toBeVisible();
+
+    await page.goto('/tools/photo-editor', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: /Adjust & Filters/i }).click();
+    await page.getByRole('button', { name: /^Duotone$/i }).click();
+    await page.getByRole('button', { name: /^ICO$/i }).click();
+    await expect(page.locator('a[download$=".ico"]').first()).toBeVisible({ timeout: 10000 });
   });
 });

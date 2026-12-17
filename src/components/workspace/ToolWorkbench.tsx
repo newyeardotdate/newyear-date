@@ -34,8 +34,21 @@ const PdfVisualStudio = lazy(() =>
 const CanvasDesignStudio = lazy(() =>
   import('@/components/workspace/CanvasDesignStudio').then((m) => ({ default: m.CanvasDesignStudio })),
 );
+const MediaTimelineStudio = lazy(() =>
+  import('@/components/workspace/MediaTimelineStudio').then((m) => ({ default: m.MediaTimelineStudio })),
+);
+const DocumentWordStudio = lazy(() =>
+  import('@/components/workspace/DocumentWordStudio').then((m) => ({ default: m.DocumentWordStudio })),
+);
+const DataSpreadsheetStudio = lazy(() =>
+  import('@/components/workspace/DataSpreadsheetStudio').then((m) => ({ default: m.DataSpreadsheetStudio })),
+);
+const InteractiveCalcAndDevStudio = lazy(() =>
+  import('@/components/workspace/InteractiveCalcAndDevStudio').then((m) => ({ default: m.InteractiveCalcAndDevStudio })),
+);
 import { sniffFileMagicBytes } from '@/engines/magic-bytes';
 import { createSampleFileForKind } from '@/engines/sample-generator';
+import { resolveStudioFamily } from '@/registry/tool-studio-map';
 import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore, type WorkspaceInputItem } from '@/state/workspace.store';
 import { runInComputeWorker } from '@/workers/worker-client';
@@ -449,61 +462,42 @@ function getDefaultInputForTool(slug: string): string {
 function supportsInlineRunner(tool: ToolManifest): boolean {
   const s = tool.slug;
   return (
-    s.includes('json') ||
+    s.includes('json-formatter') ||
+    s.includes('json-minifier') ||
+    s.includes('json-validator') ||
+    s.includes('json-path') ||
     s.includes('yaml') ||
-    s.includes('qr') ||
+    s === 'qr-generator' ||
+    s === 'qr-code-generator' ||
     s.includes('jwt') ||
     s.includes('base64') ||
-    s.includes('url') ||
+    s.includes('url-encoder') ||
+    s.includes('url-decoder') ||
+    s.includes('url-parser') ||
     s.includes('utm') ||
     s.includes('hash') ||
-    s.includes('uuid') ||
-    s.includes('nanoid') ||
-    s.includes('password') ||
-    s.includes('passphrase') ||
-    s.includes('secret') ||
-    s.includes('pin-generator') ||
-    s.includes('random-') ||
-    s.includes('case') ||
-    s.includes('slug-generator') ||
-    s.includes('lowercase') ||
-    s.includes('uppercase') ||
-    s.includes('word-counter') ||
-    s.includes('character-counter') ||
-    s.includes('text-') ||
-    s.includes('resume') ||
-    s.includes('cover-letter') ||
-    s.includes('prompt-') ||
-    s.includes('token-counter') ||
-    s.includes('remove-duplicate-lines') ||
-    s.includes('sort-lines') ||
-    s.includes('reverse-lines') ||
-    s.includes('rot13') ||
-    s.includes('hex-') ||
+    s === 'uuid-generator' ||
+    s === 'nanoid-generator' ||
+    s === 'password-generator' ||
+    s === 'passphrase-generator' ||
+    s === 'secret-generator' ||
+    s === 'pin-generator' ||
+    s === 'rot13' ||
+    s.includes('hex-rgb') ||
     s.includes('binary-converter') ||
     s.includes('timestamp') ||
     s.includes('unix-timestamp') ||
-    s.includes('csv-') ||
-    s.includes('markdown-') ||
-    s.includes('html-') ||
-    s.includes('calculator') ||
-    s.includes('margin') ||
-    s.includes('converter') ||
+    s === 'markdown-to-html' ||
     s.includes('cron') ||
     s.includes('cidr') ||
     s.includes('csp-') ||
     s.includes('semver') ||
-    s.includes('aspect') ||
-    s.includes('reading-') ||
     s.includes('subtitle') ||
-    s.includes('anonymizer') ||
     s.includes('certificate-decoder') ||
     s.includes('statement') ||
     s.includes('calendar') ||
     s.includes('email-header') ||
-    s.includes('geojson') ||
-    s.includes('sql') ||
-    s.includes('ffmpeg')
+    s.includes('geojson')
   );
 }
 
@@ -520,6 +514,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   const recordSessionResult = useWorkspaceStore((s) => s.recordSessionResult);
   const announce = useWorkspaceStore((s) => s.announce);
 
+  const studioFamily = useMemo(() => resolveStudioFamily(tool), [tool]);
   const isWorkerTool = WORKER_SUPPORTED_IDS.has(tool.id);
   const inlineSupported = supportsInlineRunner(tool);
 
@@ -1169,7 +1164,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     });
   };
 
-  if (tool.id === 'offline-pdf-ocr' || tool.slug === 'offline-pdf-ocr' || tool.id.includes('ocr')) {
+  if (studioFamily === 'ocr-heavy') {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Preparing local OCR module...</div>}>
         <OcrHeavyPanel tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={(f) => void pushSampleToWorkspace(f)} onSuccess={handleHeavySuccess} />
@@ -1177,7 +1172,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     );
   }
 
-  if (tool.id === 'webgpu-bg-remover' || tool.id === 'remove-background' || tool.id === 'remove-white-background') {
+  if (studioFamily === 'bg-remover') {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Preparing WebGPU cutout module...</div>}>
         <BgRemoverHeavyPanel tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={(f) => void pushSampleToWorkspace(f)} onSuccess={handleHeavySuccess} />
@@ -1202,11 +1197,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     );
   }
 
-  if (
-    tool.id === 'duckdb-parquet-viewer' ||
-    tool.id === 'nl-to-sql-studio' ||
-    tool.id === 'parquet-to-csv'
-  ) {
+  if (studioFamily === 'duckdb-studio') {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Preparing DuckDB-WASM studio...</div>}>
         <DuckDbStudioPanel tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={(f) => void pushSampleToWorkspace(f)} onSuccess={handleHeavySuccess} />
@@ -1214,7 +1205,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     );
   }
 
-  if (VISUAL_PDF_SLUGS.has(tool.slug) || VISUAL_PDF_SLUGS.has(tool.id)) {
+  if (studioFamily === 'pdf-studio' || VISUAL_PDF_SLUGS.has(tool.slug) || VISUAL_PDF_SLUGS.has(tool.id)) {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Visual PDF Studio...</div>}>
         <PdfVisualStudio tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={() => void loadSampleFile()} onSuccess={handleHeavySuccess} />
@@ -1222,10 +1213,34 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     );
   }
 
-  if (VISUAL_DESIGN_SLUGS.has(tool.slug) || VISUAL_DESIGN_SLUGS.has(tool.id)) {
+  if (studioFamily === 'design-studio' || VISUAL_DESIGN_SLUGS.has(tool.slug) || VISUAL_DESIGN_SLUGS.has(tool.id)) {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Visual Design Studio...</div>}>
         <CanvasDesignStudio tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={() => void loadSampleFile()} onSuccess={handleHeavySuccess} />
+      </Suspense>
+    );
+  }
+
+  if (studioFamily === 'media-studio') {
+    return (
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Media &amp; Audio Studio...</div>}>
+        <MediaTimelineStudio tool={tool} loadedFiles={loadedFiles} onSuccess={handleHeavySuccess} />
+      </Suspense>
+    );
+  }
+
+  if (studioFamily === 'word-studio') {
+    return (
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Word &amp; Document Studio...</div>}>
+        <DocumentWordStudio tool={tool} loadedFiles={loadedFiles} initialText={initialText} onSuccess={handleHeavySuccess} />
+      </Suspense>
+    );
+  }
+
+  if (studioFamily === 'data-studio' && !inlineSupported) {
+    return (
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Spreadsheet &amp; Data Studio...</div>}>
+        <DataSpreadsheetStudio tool={tool} loadedFiles={loadedFiles} initialText={initialText} onSuccess={handleHeavySuccess} />
       </Suspense>
     );
   }
@@ -1459,96 +1474,9 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
 
   if (!inlineSupported) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {csvRows.length > 0 && (
-          <div className="csv-table-wrap">
-            <table className="csv-table">
-              <thead>
-                <tr>
-                  {csvRows[0].map((h, idx) => (
-                    <th key={idx}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {csvRows.slice(1).map((row, rIdx) => (
-                  <tr key={rIdx}>
-                    {row.map((cell, cIdx) => (
-                      <td key={cIdx}>{cell}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 10,
-            background: 'var(--bg-canvas)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            {loadedFiles.length > 0
-              ? `Ready to process ${loadedFiles.length} local file(s) with ${tool.name}.`
-              : 'Choose a file from your computer (or try a sample file) to get started.'}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {loadedFiles.length > 0 ? (
-              <button
-                type="button"
-                className="pill-btn-primary"
-                style={{ height: 32, fontSize: '0.78rem' }}
-                disabled={busy}
-                onClick={() => void runWorkerTool()}
-              >
-                <RunPlayIcon size={14} />
-                {busy ? 'Working...' : `Run ${tool.shortActionLabel}`}
-              </button>
-            ) : (
-              <>
-                <button type="button" className="pill-btn-primary" style={{ height: 32, fontSize: '0.78rem' }} onClick={() => document.getElementById('forge-file-input')?.click()}>
-                  <UploadTrayIcon size={14} /> Choose File
-                </button>
-                <button type="button" className="pill-btn" style={{ height: 32, fontSize: '0.76rem' }} onClick={() => void loadSampleFile()}>
-                  Try Sample
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {workerError && (
-          <div style={{ fontSize: '0.79rem', color: 'var(--danger)' }}>{workerError}</div>
-        )}
-
-        {output && (
-          <pre
-            className="mono"
-            style={{
-              margin: 0,
-              padding: 10,
-              borderRadius: 9,
-              background: 'var(--bg-canvas)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '0.75rem',
-              maxHeight: 200,
-              overflow: 'auto',
-            }}
-          >
-            {output}
-          </pre>
-        )}
-      </div>
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Interactive Tool Studio...</div>}>
+        <InteractiveCalcAndDevStudio tool={tool} onSuccess={handleHeavySuccess} />
+      </Suspense>
     );
   }
 

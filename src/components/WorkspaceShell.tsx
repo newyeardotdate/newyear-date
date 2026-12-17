@@ -170,7 +170,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         <main className={`studio-canvas ${activeDrawer !== 'none' ? 'has-right-panel' : ''}`}>
           <div className="studio-canvas-scroll">
           {activeStudioView === 'studio' ? (
-            <OmniDropZone />
+            <OmniDropZone initialToolId={initialToolId} />
           ) : activeStudioView === 'vibe' ? (
             <Suspense fallback={null}>
               <VibeDashboard />
