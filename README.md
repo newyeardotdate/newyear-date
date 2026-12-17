@@ -1,11 +1,13 @@
 # newyear.date — 100% Free Browser-Local AI & 609+ File Utility Workspace
 
+[![Checks: Typecheck, Build & E2E](https://img.shields.io/badge/Checks-Typecheck%20%7C%20Build%20%7C%20E2E-brightgreen.svg)](https://newyear.date)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![100% Free Forever](https://img.shields.io/badge/Price-%240%20Free%20Forever-success.svg)](https://newyear.date)
 [![Zero Uploads](https://img.shields.io/badge/Outbound%20File%20Data-0.00%20Bytes-blue.svg)](https://newyear.date/privacy)
 [![Built with Astro + React + WASM + WebGPU](https://img.shields.io/badge/Stack-Astro%20%7C%20React%20%7C%20WASM%20%7C%20WebGPU-black.svg)](https://newyear.date/features)
 
 **Start every file fresh. Locally in your browser.**  
-Live Web App: **[https://newyear.date](https://newyear.date)** · Studio: **[https://newyear.date/studio](https://newyear.date/studio)** · Playbooks: **[https://newyear.date/blog](https://newyear.date/blog)**
+Live Web App: **[https://newyear.date](https://newyear.date)** · Studio: **[https://newyear.date/studio](https://newyear.date/studio)** · Playbooks: **[https://newyear.date/blog](https://newyear.date/blog)** · RSS: **[https://newyear.date/rss.xml](https://newyear.date/rss.xml)**
 
 `newyear.date` (by **VMS Productions**) is a **100% free, zero-upload, local-first utility super-workspace** combining **609+ file, document, image, media, data, security, and developer tools** with **Prompt-to-Dashboard Vibe Workflows** and **Offline Hybrid RAG AI**. Anyone can use and utilize the entire platform without accounts, subscriptions, watermarks, or file-size paywalls.
 
