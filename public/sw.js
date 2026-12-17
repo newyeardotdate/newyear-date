@@ -37,13 +37,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Immutable Astro build chunks & icons: Cache-first with background refresh
-  if (
-    url.pathname.startsWith('/_astro/') ||
-    url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.svg') ||
-    url.pathname.endsWith('.webmanifest')
-  ) {
+  // Hashed immutable Astro build chunks: Cache-first
+  if (url.pathname.startsWith('/_astro/')) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
@@ -55,6 +50,30 @@ self.addEventListener('fetch', (event) => {
           return res;
         });
       }),
+    );
+    return;
+  }
+
+  // Mutable PNG/SVG/manifest assets (e.g. architecture diagram, og-card): Network-first with cache fallback
+  if (
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.webmanifest')
+  ) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+          throw new Error('Asset unavailable offline');
+        }),
     );
     return;
   }
