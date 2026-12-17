@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { WorkspaceShell } from '@/components/WorkspaceShell';
+import SeoToolMesh from '@/components/seo/SeoToolMesh.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+
+export function getStaticPaths() {
+  const recipes = TOOLS_MANIFEST.filter((t) => t.intentCategory === 'recipes');
+  return recipes.map((recipe) => ({
+    params: { recipeSlug: recipe.slug },
+    props: { recipe },
+  }));
+}
+
+const { recipe } = Astro.props;
+const recipeUrl = `${PRIMARY_ORIGIN}/r/${recipe.slug}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: recipe.name,
+  description: recipe.seo.description,
+  url: recipeUrl,
+  totalTime: 'PT1M',
+  tool: [{ '@type': 'HowToTool', name: 'newyear.date Local Browser Workspace' }],
+  step: [{ '@type': 'HowToStep', name: recipe.tagline }],
+};
+---
+
+<BaseLayout title={recipe.seo.title} description={recipe.seo.description} jsonLd={jsonLd}>
+  <WorkspaceShell client:load initialToolId={recipe.id} />
+  <SeoToolMesh tool={recipe} />
+</BaseLayout>

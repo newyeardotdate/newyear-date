@@ -1,0 +1,55 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { ABOUT_FACTS } from '@/content/site-content';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+---
+
+<BaseLayout
+  title="About & Privacy Guarantee | newyear.date by VMS Productions"
+  description="About newyear.date, engineered by VMS Productions. 609 client-side browser tools with 0 Bytes Uploaded, zero tracking, and NewYear AI."
+>
+  <div class="landing-shell">
+    <SiteNav activePath="about" />
+
+    <main id="main-content" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;">
+    <section class="landing-hero" style="padding:36px 32px;gap:14px;">
+      <span class="format-chip" style="color:var(--hint);">About VMS Productions</span>
+      <h1 style="margin:0;font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:800;letter-spacing:-0.03em;max-width:740px;">
+        Software that finishes your work,{' '}
+        <span class="cursive-accent">never mines your files.</span>
+      </h1>
+      <p style="margin:0;max-width:640px;color:var(--text-secondary);font-size:0.96rem;line-height:1.65;">
+        {ABOUT_FACTS.tagline} NewYear.date puts {TOOLS_MANIFEST.length} browser utilities, Fresh Recipes, and NewYear AI inside one crisp monochrome workspace.
+      </p>
+    </section>
+
+    <section class="spatial-bento-grid">
+      {ABOUT_FACTS.principles.map((rule, idx) => (
+        <div class="spatial-bento-card">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Principle 0{idx + 1}</span>
+          <p style="margin:0;font-size:0.87rem;color:var(--text-primary);line-height:1.55;">{rule}</p>
+        </div>
+      ))}
+    </section>
+
+    <section
+      style="width:min(1120px,100%);padding:22px 24px;border-radius:20px;background:var(--bg-surface);backdrop-filter:blur(24px);border:1px solid var(--border-subtle);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:8px;"
+    >
+      <h2 style="margin:0;font-size:1.1rem;font-weight:700;">Ownership &amp; Copyright</h2>
+      <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);line-height:1.6;">
+        NewYear.date, its interface architecture, integrated NewYear AI local RAG engine, curated Fresh Recipes, and original write-ups are produced and owned by <strong style="color:var(--text-primary);">{ABOUT_FACTS.publisher}</strong>. All {TOOLS_MANIFEST.length} tools run directly on your device with no subscriptions or hidden usage gates.
+      </p>
+      <div class="mono" style="font-size:0.76rem;color:var(--hint);">{ABOUT_FACTS.copyrightNotice}</div>
+      <div style="padding-top:6px;">
+        <a href="/studio" class="pill-btn-primary" style="height:36px;padding:0 18px;font-size:0.82rem;text-decoration:none;">
+          Use All {TOOLS_MANIFEST.length} Free Tools →
+        </a>
+      </div>
+    </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

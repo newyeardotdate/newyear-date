@@ -1,0 +1,28 @@
+# Dependencies & build output
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Environment, local databases & internal setup notes
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+DEPLOY_ACCOUNTS.md
+forge-workspace.code-workspace
+
+# Test & audit artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.seomator/
+seomator.toml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

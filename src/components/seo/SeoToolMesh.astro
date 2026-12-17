@@ -1,0 +1,100 @@
+---
+import { CATEGORIES_META, TOOLS_MANIFEST, type CategoryMeta, type ToolManifest } from '@/registry/tools.manifest';
+import { LOCALE_DICTIONARIES } from '@/i18n/dictionaries';
+
+interface Props {
+  tool?: ToolManifest;
+  category?: CategoryMeta;
+}
+
+const { tool, category } = Astro.props;
+
+const activeCatId = tool?.intentCategory ?? category?.id ?? 'utilities';
+const activeCatMeta = CATEGORIES_META.find((c) => c.id === activeCatId);
+
+const chainTools = tool
+  ? tool.chainWith
+      .map((id) => TOOLS_MANIFEST.find((t) => t.id === id || t.slug === id))
+      .filter((t): t is ToolManifest => Boolean(t))
+  : [];
+
+const siblingTools = TOOLS_MANIFEST.filter(
+  (t) => t.intentCategory === activeCatId && t.id !== tool?.id,
+).slice(0, 8);
+
+const localeTags = Object.values(LOCALE_DICTIONARIES);
+---
+
+<section
+  aria-label="Local tool documentation and internal links"
+  style="max-width:1120px;margin:0 auto;padding:24px 20px 38px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:14px;color:var(--text-secondary);font-size:0.84rem;"
+>
+  {tool ? (
+    <>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;">
+        <h2 style="margin:0;font-size:1.08rem;font-weight:700;color:var(--text-primary);">
+          {tool.name} — 100% Browser-Local Processing
+        </h2>
+        <span class="mono" style="font-size:0.74rem;color:var(--hint);">
+          0 Bytes Uploaded · Engine: {tool.workerModule}
+        </span>
+      </div>
+      <p style="margin:0;line-height:1.6;">
+        {tool.tagline} Everything runs strictly inside your browser tab via Web Workers, WebAssembly, or WebGPU with zero server uploads and zero account sign-in.
+      </p>
+    </>
+  ) : category ? (
+    <>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;">
+        <h2 style="margin:0;font-size:1.08rem;font-weight:700;color:var(--text-primary);">
+          {category.label} Hub — Free Offline-Capable Utilities
+        </h2>
+        <span class="mono" style="font-size:0.74rem;color:var(--hint);">0 Bytes Uploaded</span>
+      </div>
+      <p style="margin:0;line-height:1.6;">{category.description}</p>
+    </>
+  ) : null}
+
+  {chainTools.length > 0 && (
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+      <strong style="color:var(--text-primary);font-size:0.8rem;">Next-step chain:</strong>
+      {chainTools.map((nextTool) => (
+        <a href={`/tools/${nextTool.slug}`} class="pill-btn" style="height:28px;font-size:0.75rem;text-decoration:none;">
+          {nextTool.shortActionLabel} →
+        </a>
+      ))}
+    </div>
+  )}
+
+  {siblingTools.length > 0 && (
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+      <strong style="color:var(--text-primary);font-size:0.8rem;">
+        More in {activeCatMeta?.label ?? 'Workspace'}:
+      </strong>
+      {siblingTools.map((sib) => (
+        <a href={`/tools/${sib.slug}`} class="pill-btn" style="height:28px;font-size:0.74rem;text-decoration:none;">
+          {sib.shortActionLabel}
+        </a>
+      ))}
+    </div>
+  )}
+
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;font-size:0.75rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      <a href="/" style="color:var(--text-secondary);text-decoration:none;">Home</a>
+      <a href="/studio" style="color:var(--text-secondary);text-decoration:none;">Studio</a>
+      {activeCatMeta && (
+        <a href={`/${activeCatMeta.slug}`} style="color:var(--text-secondary);text-decoration:none;">
+          {activeCatMeta.label}
+        </a>
+      )}
+      <a href="/recipes" style="color:var(--text-secondary);text-decoration:none;">Fresh Recipes</a>
+      <a href="/privacy" style="color:var(--text-secondary);text-decoration:none;">Zero-Upload Privacy</a>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;color:var(--text-muted);" aria-label="Supported static locales">
+      {localeTags.map((loc) => (
+        <span title={loc.tagline}>{loc.nativeName}</span>
+      ))}
+    </div>
+  </div>
+</section>

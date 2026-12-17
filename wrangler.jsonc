@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "forge-local",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+  // Optional: uncomment after creating your dedicated Cloudflare R2 bucket for large Step 4 AI/FFmpeg assets
+  // "r2_buckets": [
+  //   {
+  //     "binding": "FORGE_ASSETS",
+  //     "bucket_name": "forge-local-models"
+  //   }
+  // ]
+}

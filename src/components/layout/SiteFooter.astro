@@ -1,0 +1,55 @@
+---
+import { ABOUT_FACTS } from '@/content/site-content';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+---
+
+<footer
+  style="width:min(1120px,100%);margin-top:14px;padding:18px 22px;border-radius:20px;background:var(--bg-surface);backdrop-filter:blur(24px) saturate(1.75);border:1px solid var(--border-subtle);box-shadow:var(--shadow-card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:0.79rem;color:var(--text-secondary);"
+>
+  <div style="display:flex;flex-direction:column;gap:2px;">
+    <div style="font-weight:700;color:var(--text-primary);">
+      newyear.date · {TOOLS_MANIFEST.length} Free Local Tools{' '}
+      <span class="font-cursive" style="font-size:1.14rem;">0 bytes uploaded</span>
+    </div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">
+      Start every file fresh. {ABOUT_FACTS.copyrightNotice} Built by {ABOUT_FACTS.publisher}.
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <a href="/studio" style="color:var(--text-primary);text-decoration:none;font-weight:600;">Studio</a>
+    <a href="/recipes" style="color:var(--text-secondary);text-decoration:none;">Recipes</a>
+    <a href="/features" style="color:var(--text-secondary);text-decoration:none;">Features</a>
+    <a href="/blog" style="color:var(--text-secondary);text-decoration:none;">Blog</a>
+    <a href="/about" style="color:var(--text-secondary);text-decoration:none;">About</a>
+    <a href="/contact" style="color:var(--text-secondary);text-decoration:none;">Contact</a>
+    <a href="/privacy" style="color:var(--text-secondary);text-decoration:none;">Privacy</a>
+    <a href="/terms" style="color:var(--text-secondary);text-decoration:none;">Terms</a>
+    <a href="/disclaimer" style="color:var(--text-secondary);text-decoration:none;">Disclaimer</a>
+    <a href="/llms.txt" style="color:var(--text-secondary);text-decoration:none;">llms.txt</a>
+    <a
+      href="https://github.com/newyeardotdate/newyear-date"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="color:var(--text-primary);text-decoration:none;font-weight:600;"
+    >
+      GitHub
+    </a>
+    <a
+      href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fnewyear.date&text=609%2B%20100%25%20free%20browser-local%20file%20and%20AI%20tools%20with%20zero%20uploads"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="color:var(--hint);text-decoration:none;font-weight:600;"
+    >
+      Share on X
+    </a>
+    <a
+      href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fnewyear.date"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="color:var(--hint);text-decoration:none;font-weight:600;"
+    >
+      Share on LinkedIn
+    </a>
+  </div>
+</footer>

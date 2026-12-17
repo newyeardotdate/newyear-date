@@ -1,0 +1,38 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { WorkspaceShell } from '@/components/WorkspaceShell';
+import SeoToolMesh from '@/components/seo/SeoToolMesh.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+import { CATEGORIES_META, type CategoryMeta } from '@/registry/tools.manifest';
+
+export function getStaticPaths() {
+  return CATEGORIES_META.map((cat) => ({
+    params: { categorySlug: cat.slug },
+    props: { cat },
+  }));
+}
+
+interface Props {
+  cat: CategoryMeta;
+}
+
+const { cat } = Astro.props;
+const catUrl = `${PRIMARY_ORIGIN}/${cat.slug}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${cat.label} | newyear.date`,
+  description: cat.description,
+  url: catUrl,
+};
+---
+
+<BaseLayout
+  title={`${cat.label} | Local Browser Tools | newyear.date`}
+  description={cat.description}
+  jsonLd={jsonLd}
+>
+  <WorkspaceShell client:load initialCategory={cat.id} />
+  <SeoToolMesh category={cat} />
+</BaseLayout>

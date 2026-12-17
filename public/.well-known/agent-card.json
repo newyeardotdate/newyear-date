@@ -1,0 +1,28 @@
+{
+  "name": "newyear.date",
+  "description": "100% free, zero-upload browser-local workspace with 609+ file utilities, Vibe Workflows, and Offline Hybrid RAG.",
+  "url": "https://newyear.date",
+  "provider": {
+    "organization": "VMS Productions",
+    "url": "https://newyear.date/about"
+  },
+  "version": "0.1.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "clientSideExecution": true,
+    "zeroUploadVerified": true
+  },
+  "endpoints": {
+    "studio": "https://newyear.date/studio",
+    "llmsTxt": "https://newyear.date/llms.txt",
+    "sitemap": "https://newyear.date/sitemap-index.xml"
+  },
+  "skills": [
+    { "id": "pdf-utilities", "name": "Local PDF Merge, Split, Redact, Compress & Tesseract OCR" },
+    { "id": "image-studio", "name": "HEIC/AVIF/WebP Conversion, EXIF Scrub & WebGPU RMBG Cutout" },
+    { "id": "data-sql", "name": "DuckDB-WASM 100MB+ CSV/Parquet & Natural-Language SQL" },
+    { "id": "media-wasm", "name": "FFmpeg.wasm Video Clipping & Whisper Auto-Subtitles" },
+    { "id": "offline-rag", "name": "MiniSearch + IndexedDB Vector Hybrid RAG & WebGPU Chat" }
+  ]
+}

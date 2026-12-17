@@ -1,0 +1,72 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { ABOUT_FACTS } from '@/content/site-content';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+
+const contactJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Contact newyear.date · VMS Productions',
+  url: `${PRIMARY_ORIGIN}/contact`,
+};
+---
+
+<BaseLayout
+  title="Contact & Support | newyear.date by VMS Productions"
+  description="Reach VMS Productions for feedback, security reports, or feature ideas for our 100% free browser-local tools."
+  jsonLd={contactJsonLd}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="about" />
+
+    <main id="main-content" style="width:min(820px,100%);display:flex;flex-direction:column;gap:18px;">
+      <section class="landing-hero" style="padding:36px 28px;gap:12px;">
+        <span class="format-chip" style="color:var(--hint);">Contact · {ABOUT_FACTS.publisher}</span>
+        <h1 style="margin:0;font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:800;">
+          Get in touch with <span class="cursive-accent">VMS Productions.</span>
+        </h1>
+        <p style="margin:0;max-width:600px;color:var(--text-secondary);font-size:0.94rem;line-height:1.6;">
+          newyear.date is maintained as a 100% free, zero-upload utility workspace anyone can utilize. Reach out for bug reports, security disclosures, or new tool requests.
+        </p>
+      </section>
+
+      <section class="spatial-bento-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
+        <article class="spatial-bento-card">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Open Source &amp; Community</span>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">GitHub &amp; Contact</h2>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">
+            Report bugs, request new local tools, or reach out via GitHub or hello@newyear.date:
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">
+            <a
+              href="https://github.com/newyeardotdate/newyear-date/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-btn-primary"
+              style="text-decoration:none;"
+            >
+              Open GitHub Issues →
+            </a>
+            <a href="mailto:hello@newyear.date" class="pill-btn" style="text-decoration:none;">
+              hello@newyear.date
+            </a>
+          </div>
+        </article>
+        <article class="spatial-bento-card">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Zero-Upload Support</span>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">No Account Needed</h2>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">
+            Because we never store user files or accounts on servers, all processing happens locally in your browser tab.
+          </p>
+          <a href="/studio" class="pill-btn" style="align-self:flex-start;text-decoration:none;margin-top:auto;">
+            Open Free Studio →
+          </a>
+        </article>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

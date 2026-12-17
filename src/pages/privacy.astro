@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { ABOUT_FACTS } from '@/content/site-content';
+---
+
+<BaseLayout
+  title="Privacy Policy | newyear.date by VMS Productions"
+  description="Zero-upload Privacy Policy for newyear.date: 0 bytes uploaded to backend servers, local IndexedDB storage, and opt-in model weights."
+>
+  <div class="landing-shell">
+    <SiteNav activePath="legal" />
+
+    <article
+      style="width:min(840px,100%);padding:30px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(24px);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:16px;"
+    >
+      <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Zero-Upload Policy · Effective December 2026</span>
+      <h1 style="margin:0;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-0.025em;">
+        Privacy Policy
+      </h1>
+      <p style="margin:0;font-size:0.92rem;color:var(--text-secondary);line-height:1.62;">
+        <strong>newyear.date</strong> is built by <strong>{ABOUT_FACTS.publisher}</strong> around one rule: your files belong on your own hardware. We do not collect, upload, read, sell, or store your documents, photos, spreadsheets, or prompts on any server.
+      </p>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">1. Zero File Uploads</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          When you drop a PDF, image, video, CSV, certificate, or audio file into newyear.date, all parsing and conversion run inside your browser tab memory and local Web Workers. You can confirm zero payload uploads directly using your browser Network Inspector.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">2. Browser-Local Storage Only</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          Theme preferences, favorite tools, local folders, Fresh Recipes, and optional encrypted vault snapshots stay stored inside your browser's own <code>localStorage</code> and <code>IndexedDB</code>. Clearing site data in your browser removes them permanently.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">3. External Static Assets and Opt-In AI Weights</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          Webfonts are loaded cleanly via Google Fonts CDN stylesheets. If you manually choose to click "Load WebGPU LLM" or index neural embeddings inside the NewYear AI drawer, static model weights are fetched directly from public model CDNs and cached locally in your browser; your prompts and files still never leave your device.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">4. No Accounts or Ad Trackers</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          newyear.date requires no login, sets zero advertising tracking cookies, and runs with zero third-party behavioral analytics scripts.
+        </p>
+      </section>
+
+      <div class="mono" style="font-size:0.75rem;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+        {ABOUT_FACTS.copyrightNotice}
+      </div>
+    </article>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

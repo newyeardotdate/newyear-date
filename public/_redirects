@@ -1,0 +1,7 @@
+# Relative path redirects for Cloudflare Workers Static Assets
+# Note: Host-level redirects (www.newyear.date -> newyear.date, HTTP -> HTTPS)
+# are configured via Cloudflare Always Use HTTPS & Bulk Redirects on the zone.
+/home / 301
+/app /studio 301
+/tools /studio#view=tools 302
+/vibe /studio#view=vibe 302

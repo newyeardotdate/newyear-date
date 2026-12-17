@@ -1,0 +1,35 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+---
+
+<BaseLayout
+  title="Page Not Found | newyear.date"
+  description="This page could not be found. Jump back into our 100% free browser-local Studio and 609+ file tools."
+>
+  <div class="landing-shell">
+    <SiteNav activePath="home" />
+
+    <main id="main-content" style="width:min(820px,100%);display:flex;flex-direction:column;gap:18px;">
+      <section class="landing-hero" style="padding:40px 28px;gap:14px;">
+        <span class="format-chip" style="color:var(--hint);">404 · Route Not Found</span>
+        <h1 style="margin:0;font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:800;">
+          That link moved, <span class="cursive-accent">our free tools are right here.</span>
+        </h1>
+        <p style="margin:0;max-width:560px;color:var(--text-secondary);font-size:0.94rem;">
+          All {TOOLS_MANIFEST.length} browser-local utilities, Vibe Workflows, and NewYear AI stay 100% free for anyone to use with zero uploads.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px;">
+          <a href="/" class="pill-btn" style="text-decoration:none;">← Back Home</a>
+          <a href="/studio" class="pill-btn-primary" style="text-decoration:none;">Open Free Studio →</a>
+          <a href="/studio#view=tools" class="pill-btn" style="text-decoration:none;">Browse {TOOLS_MANIFEST.length} Tools</a>
+          <a href="/blog" class="pill-btn" style="text-decoration:none;">Read Guides</a>
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

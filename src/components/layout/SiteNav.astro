@@ -1,0 +1,130 @@
+---
+interface Props {
+  activePath?: 'home' | 'recipes' | 'features' | 'blog' | 'about' | 'legal';
+}
+
+const { activePath = 'home' } = Astro.props;
+---
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="ny-offline-guard" class="offline-guard-banner" role="alert" aria-live="assertive" hidden>
+  <span class="offline-guard-dot" aria-hidden="true"></span>
+  <span>Connect to the internet to run this process</span>
+</div>
+
+<header style="width:min(1120px,100%);">
+<nav class="landing-nav" style="width:100%;" aria-label="Main navigation">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <a href="/" class="brand-mark" aria-label="newyear.date home">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ny-nav-bar" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F25F6C" />
+            <stop offset="50%" stop-color="#D62436" />
+            <stop offset="100%" stop-color="#9B1220" />
+          </linearGradient>
+          <mask id="ny-nav-cut">
+            <rect width="24" height="24" fill="white" />
+            <rect x="6.8" y="6.8" width="15.4" height="15.4" rx="4.4" fill="black" />
+          </mask>
+        </defs>
+        <rect x="2.75" y="2.75" width="12.5" height="12.5" rx="3.2" stroke="var(--logo-muted, #AAAAAA)" stroke-width="1.75" mask="url(#ny-nav-cut)" />
+        <rect x="8.25" y="8.25" width="12.75" height="12.75" rx="3.5" fill="var(--text-primary, #1D1D1F)" />
+        <rect x="11.4" y="13.6" width="6.5" height="2.1" rx="1.05" fill="url(#ny-nav-bar)" />
+      </svg>
+      <span style="display:inline-flex;align-items:baseline;font-size:1.06rem;">
+        <span style="font-weight:700;letter-spacing:-0.03em;color:var(--text-primary);">newyear</span>
+        <span style="color:var(--crimson-text, #B91C2B);font-weight:800;padding-inline:0.5px;">.</span>
+        <span class="mono" style="font-weight:600;color:var(--crimson-text, #B91C2B);background-image:var(--crimson-metallic);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0.12em 0.06em 0.18em 0;margin:-0.12em 0 -0.18em;">date</span>
+      </span>
+    </a>
+
+    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+      <a
+        href="/studio#view=tools"
+        class="pill-btn"
+        style="height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;border-color:transparent;background:transparent;box-shadow:none;"
+      >
+        Tools
+      </a>
+      <a
+        href="/recipes"
+        class="pill-btn"
+        aria-current={activePath === 'recipes' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'recipes' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        Recipes
+      </a>
+      <a
+        href="/features"
+        class="pill-btn"
+        aria-current={activePath === 'features' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'features' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        Features
+      </a>
+      <a
+        href="/blog"
+        class="pill-btn"
+        aria-current={activePath === 'blog' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'blog' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        Blog
+      </a>
+      <a
+        href="/about"
+        class="pill-btn"
+        aria-current={activePath === 'about' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'about' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        About
+      </a>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span class="telemetry-pill" style="cursor:default;">
+      <span class="telemetry-dot"></span>
+      0 Bytes Uploaded
+    </span>
+    <button
+      id="intro-theme-btn"
+      type="button"
+      class="pill-btn"
+      aria-label="Switch Vibe light or dark theme"
+    >
+      Switch Vibe
+    </button>
+    <a href="/studio" class="pill-btn-primary" style="text-decoration:none;height:36px;">
+      Open Studio →
+    </a>
+  </div>
+</nav>
+</header>
+
+<script is:inline>
+  (function () {
+    var guard = document.getElementById('ny-offline-guard');
+    function syncOnlineBanner() {
+      if (!guard) return;
+      guard.hidden = navigator.onLine !== false;
+    }
+    syncOnlineBanner();
+    window.addEventListener('online', syncOnlineBanner);
+    window.addEventListener('offline', syncOnlineBanner);
+
+    var btn = document.getElementById('intro-theme-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var next =
+        document.documentElement.dataset.theme === 'slate-dark'
+          ? 'frost-light'
+          : 'slate-dark';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('newyear_theme_v1', next);
+      } catch (e) {}
+    });
+  })();
+</script>

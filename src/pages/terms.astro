@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { ABOUT_FACTS } from '@/content/site-content';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+---
+
+<BaseLayout
+  title="Terms and Conditions | newyear.date by VMS Productions"
+  description="Plain-English Terms and Conditions for using the 609 client-side browser utilities on newyear.date by VMS Productions."
+>
+  <div class="landing-shell">
+    <SiteNav activePath="legal" />
+
+    <article
+      style="width:min(840px,100%);padding:30px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(24px);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:16px;"
+    >
+      <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Legal · Effective December 2026</span>
+      <h1 style="margin:0;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-0.025em;">
+        Terms and Conditions
+      </h1>
+      <p style="margin:0;font-size:0.92rem;color:var(--text-secondary);line-height:1.62;">
+        By opening or using <strong>newyear.date</strong>, operated by <strong>{ABOUT_FACTS.publisher}</strong>, you agree to these terms. All {TOOLS_MANIFEST.length} browser utilities and local workflows are provided free of charge for personal, student, and commercial work.
+      </p>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">1. License to Use Tools and Outputs</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          You retain full ownership and copyright over every file you load, transform, generate, or export inside newyear.date. {ABOUT_FACTS.publisher} places zero watermarks, licensing fees, or usage quotas on exported PDFs, images, audio clips, CSVs, SVGs, or code snippets.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">2. Acceptable and Lawful Use</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          You agree to process only files and data that you have legal permission to edit, decrypt, sign, redact, or convert. You remain responsible for complying with applicable copyright, privacy, and document authenticity laws in your jurisdiction.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">3. Service Availability and Updates</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          Because newyear.date runs directly inside your browser cache and local workers, core tools continue working offline once cached. {ABOUT_FACTS.publisher} may add, refine, or update individual browser utilities and open client packages over time without prior notice.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">4. Intellectual Property</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          The newyear.date brand name, logo emblem, interface styling, compiled site guides, and original scripts belong to {ABOUT_FACTS.publisher}. Open-source libraries included inside client workers retain their respective licenses.
+        </p>
+      </section>
+
+      <div class="mono" style="font-size:0.75rem;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+        {ABOUT_FACTS.copyrightNotice}
+      </div>
+    </article>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

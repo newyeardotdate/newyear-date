@@ -1,0 +1,114 @@
+---
+import '@/styles/tokens.css';
+import '@/styles/pwa.css';
+import '@/styles/vibe.css';
+import { getCanonicalUrl, PRIMARY_ORIGIN } from '@/config/hosts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  lang?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title = 'newyear.date | 100% Free Browser-Local File & AI Tools',
+  description = '100% Free Browser-Local Workspace with 609+ PDF, image, SQL, and WebGPU AI tools. Zero uploads, zero logins, free for anyone.',
+  ogType = 'website',
+  ogImage = `${PRIMARY_ORIGIN}/og-card.png`,
+  lang = 'en',
+  jsonLd,
+} = Astro.props;
+
+const canonicalUrl = getCanonicalUrl(Astro.url.pathname, Astro.url.hostname);
+const normalizedJsonLd = jsonLd
+  ? Array.isArray(jsonLd)
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': jsonLd.map(({ '@context': _ctx, ...rest }) => rest),
+      }
+    : jsonLd
+  : null;
+const jsonLdPayload = normalizedJsonLd ? JSON.stringify(normalizedJsonLd) : null;
+---
+
+<!doctype html>
+<html lang={lang} data-theme="frost-light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="text/plain" title="LLMs Context (llms.txt)" href="/llms.txt" />
+
+    <!-- OpenGraph & Twitter Cards -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="newyear.date" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {jsonLdPayload && <script type="application/ld+json" set:html={jsonLdPayload} />}
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=crimson" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=crimson" />
+    <link rel="shortcut icon" href="/favicon.ico?v=crimson" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=crimson" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#F5F5F7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="newyear.date" />
+    <script is:inline>
+      (function () {
+        if (
+          window.location.pathname === '/' &&
+          (window.location.hash.indexOf('#r=') === 0 || window.location.hash.indexOf('#cfg=') === 0)
+        ) {
+          window.location.replace('/studio' + window.location.hash);
+          return;
+        }
+        if ('serviceWorker' in navigator) {
+          var registerSw = function () {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+          };
+          if (document.readyState === 'complete') {
+            registerSw();
+          } else {
+            window.addEventListener('load', registerSw);
+          }
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playwrite+IT+Moderna:wght@400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Zero-FOUC Theme Hydration -->
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('newyear_theme_v1') || localStorage.getItem('forge_theme_v6');
+          if (saved === 'frost-light' || saved === 'slate-dark') {
+            document.documentElement.dataset.theme = saved;
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="ny-fav-bar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F25F6C" />
+      <stop offset="50%" stop-color="#D62436" />
+      <stop offset="100%" stop-color="#9B1220" />
+    </linearGradient>
+    <mask id="ny-fav-cut">
+      <rect width="24" height="24" fill="white" />
+      <rect x="8.2" y="8.2" width="12.8" height="12.8" rx="3.4" fill="black" />
+    </mask>
+  </defs>
+  <rect x="0.5" y="0.5" width="23" height="23" rx="6" fill="#1D1D1F" />
+  <rect x="4.5" y="4.5" width="10.2" height="10.2" rx="2.6" stroke="#AAAAAA" stroke-width="1.6" mask="url(#ny-fav-cut)" />
+  <rect x="9.2" y="9.2" width="10.3" height="10.3" rx="2.8" fill="#F5F5F7" />
+  <rect x="11.7" y="13.5" width="5.3" height="1.7" rx="0.85" fill="url(#ny-fav-bar)" />
+</svg>

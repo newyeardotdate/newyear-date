@@ -1,0 +1,204 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { BLOG_POSTS, type BlogArticle } from '@/content/site-content';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+
+export function getStaticPaths() {
+  return BLOG_POSTS.map((post) => ({
+    params: { postSlug: post.slug },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: BlogArticle;
+}
+
+const { post } = Astro.props;
+const postUrl = `${PRIMARY_ORIGIN}/blog/${post.slug}`;
+const relatedPosts = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
+
+const articleJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedIso || '2026-12-17',
+    dateModified: post.publishedIso || '2026-12-17',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+    url: postUrl,
+    image: `${PRIMARY_ORIGIN}/og-card.svg`,
+    isAccessibleForFree: true,
+    keywords: (post.keywords || ['free browser tool', 'local-first', 'newyear.date']).join(', '),
+    author: {
+      '@type': 'Organization',
+      name: post.author || 'VMS Productions',
+      url: PRIMARY_ORIGIN,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'VMS Productions',
+      url: PRIMARY_ORIGIN,
+      logo: { '@type': 'ImageObject', url: `${PRIMARY_ORIGIN}/icon-512.png` },
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${PRIMARY_ORIGIN}/blog` },
+      { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${post.title} | newyear.date Blog | VMS Productions`}
+  description={post.excerpt}
+  ogType="article"
+  jsonLd={articleJsonLd}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="blog" />
+
+    <main id="main-content" style="width:min(860px,100%);display:flex;flex-direction:column;gap:18px;">
+      <!-- Top Free Tool Announcement Checkpoint -->
+      <aside
+        aria-label="Free tool announcement"
+        style="padding:12px 18px;border-radius:16px;background:var(--bg-elevated);border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:0.82rem;"
+      >
+        <div>
+          <strong style="color:var(--hint);">100% Free Tool · 0 Bytes Uploaded:</strong>{' '}
+          <span style="color:var(--text-secondary);">
+            {post.freeAnnouncement || 'Anyone can use and utilize all 609+ browser-local tools on newyear.date completely free with zero sign-in.'}
+          </span>
+        </div>
+        <a href="/studio" class="pill-btn-primary" style="height:30px;font-size:0.75rem;text-decoration:none;">
+          Open Free Studio →
+        </a>
+      </aside>
+
+      <article
+        style="width:100%;padding:30px;border-radius:24px;background:var(--bg-surface);backdrop-filter:blur(28px) saturate(1.75);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:18px;"
+      >
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <a href="/blog" class="pill-btn" style="height:30px;font-size:0.76rem;text-decoration:none;">
+            ← All Write-Ups
+          </a>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="format-chip" style="color:var(--hint);">{post.category}</span>
+            <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">
+              {post.publishedAt} · {post.readMinutes} min read · By {post.author || 'VMS Productions'}
+            </span>
+          </div>
+        </div>
+
+        <h1 style="margin:0;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-0.025em;line-height:1.18;">
+          {post.title}
+        </h1>
+
+        <p style="margin:0;font-size:1rem;color:var(--text-secondary);line-height:1.65;">
+          {post.excerpt}
+        </p>
+
+        {post.keyTakeaways && post.keyTakeaways.length > 0 && (
+          <section
+            aria-label="Key takeaways"
+            style="padding:16px 18px;border-radius:16px;background:var(--bg-elevated);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;"
+          >
+            <h2 style="margin:0;font-size:0.88rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--hint);">
+              Key Takeaways &amp; Checkpoints
+            </h2>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:0.88rem;color:var(--text-secondary);line-height:1.55;">
+              {post.keyTakeaways.map((point) => (
+                <li>{point}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div style="height:1px;background:var(--border-subtle);"></div>
+
+        {post.sections.map((sec) => (
+          <section style="display:flex;flex-direction:column;gap:8px;">
+            <h2 style="margin:0;font-size:1.14rem;font-weight:700;color:var(--text-primary);">{sec.heading}</h2>
+            <p style="margin:0;font-size:0.94rem;color:var(--text-secondary);line-height:1.72;">{sec.body}</p>
+          </section>
+        ))}
+
+        <!-- Bottom Action & Free Tool Conversion Checkpoint -->
+        <div
+          style="margin-top:8px;padding:18px;border-radius:18px;background:var(--bg-elevated);border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;"
+        >
+          <div style="max-width:460px;display:flex;flex-direction:column;gap:4px;">
+            <div style="font-weight:700;font-size:0.95rem;color:var(--text-primary);">
+              Use this 100% free tool right now — zero sign-up, zero uploads
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">
+              Open directly inside your browser tab. Built for anyone to use and utilize freely forever.
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <a href={`/tools/${post.relatedToolSlug}`} class="pill-btn-primary" style="text-decoration:none;">
+              {post.relatedToolLabel} →
+            </a>
+            {post.secondaryToolSlug && post.secondaryToolLabel && (
+              <a href={`/tools/${post.secondaryToolSlug}`} class="pill-btn" style="text-decoration:none;">
+                {post.secondaryToolLabel} →
+              </a>
+            )}
+            <a href="/studio#view=tools" class="pill-btn" style="text-decoration:none;">
+              Browse All 609 Free Tools
+            </a>
+            <a
+              href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(postUrl)}&text=${encodeURIComponent(post.title)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-btn"
+              style="text-decoration:none;"
+            >
+              Share on X
+            </a>
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(postUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-btn"
+              style="text-decoration:none;"
+            >
+              Share on LinkedIn
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Internal Link Mesh: Related Articles & Hubs -->
+      <section aria-label="Related guides and free tool hubs" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Continue Reading &amp; Explore Free Tools</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:0.78rem;">
+            <a href="/studio#view=vibe" style="color:var(--hint);text-decoration:none;font-weight:600;">Vibe Workflows</a>
+            <a href="/studio#tab=ai" style="color:var(--hint);text-decoration:none;font-weight:600;">NewYear AI RAG</a>
+            <a href="/recipes" style="color:var(--hint);text-decoration:none;font-weight:600;">Fresh Recipes</a>
+          </div>
+        </div>
+        <div class="spatial-bento-grid">
+          {relatedPosts.map((rel) => (
+            <a href={`/blog/${rel.slug}`} class="spatial-bento-card" style="padding:16px 18px;gap:6px;">
+              <span class="format-chip" style="align-self:flex-start;color:var(--hint);">{rel.category}</span>
+              <strong style="font-size:0.92rem;line-height:1.35;color:var(--text-primary);">{rel.title}</strong>
+              <span style="font-size:0.77rem;color:var(--text-secondary);">{rel.excerpt}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

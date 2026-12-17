@@ -1,0 +1,72 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { WorkspaceShell } from '@/components/WorkspaceShell';
+import SeoToolMesh from '@/components/seo/SeoToolMesh.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+import { CATEGORIES_META, TOOLS_MANIFEST, type ToolManifest } from '@/registry/tools.manifest';
+
+export function getStaticPaths() {
+  return TOOLS_MANIFEST.map((tool) => ({
+    params: { toolSlug: tool.slug },
+    props: { tool },
+  }));
+}
+
+interface Props {
+  tool: ToolManifest;
+}
+
+const { tool } = Astro.props;
+const categoryMeta = CATEGORIES_META.find((c) => c.id === tool.intentCategory);
+const toolUrl = `${PRIMARY_ORIGIN}/tools/${tool.slug}`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: tool.name,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (Web Browser)',
+    url: toolUrl,
+    description: tool.seo.description,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    featureList: [
+      '100% browser-local execution',
+      '0 bytes uploaded to remote servers',
+      `Runs on ${tool.workerModule}`,
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      ...(categoryMeta
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: categoryMeta.label,
+              item: `${PRIMARY_ORIGIN}/${categoryMeta.slug}`,
+            },
+          ]
+        : []),
+      {
+        '@type': 'ListItem',
+        position: categoryMeta ? 3 : 2,
+        name: tool.name,
+        item: toolUrl,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout title={tool.seo.title} description={tool.seo.description} jsonLd={jsonLd}>
+  <WorkspaceShell client:load initialToolId={tool.id} />
+  <SeoToolMesh tool={tool} />
+</BaseLayout>

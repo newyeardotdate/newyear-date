@@ -1,0 +1,11 @@
+# Forge Workspace — 100-Point Master Implementation Plan
+
+This workspace implements the **100-Point Master Blueprint: Local-First AI & Utility Super-Workspace**.
+
+## Execution Milestones
+
+- [x] **Step 1 — Plan & Scaffold (Points 01–28, 34–35, 89):** Astro + React/TypeScript static shell, typed `tools.manifest.ts`, `<5ms` `magic-bytes.ts` sniffer, Zustand ephemeral workspace store, Dexie IndexedDB progression schema, 3-zone minimalist viewport, `OmniDropZone`, `Cmd+K` `CommandPalette`, 6 human-intent pills, OLED Dark / Paper E-Ink themes, `AdSlotFrame`, and Cloudflare Pages static config.
+- [x] **Step 2 — Wave 1 Client-Side Tools & Recipes (Points 29–33, 43, 47–48, 50–53, 61–64, 96):** Isolated Web Worker pool (`compute.worker.ts`) with zero-copy `Transferable` buffers, PDF merge/split/rotate/watermark/metadata/PDF-from-text, image resize/convert/crop-pack/filters/EXIF scrub, AES-256-GCM `.forgevault`, SHA-256/512 checksums, `fflate` ZIP creator/browser, SVG QR codes, YAML/JSON/TS/Zod/CSV cleaner, Before/After slider preview, sample file generator, `ToolErrorBoundary`, sequential pipeline runner, and `#cfg=` shareable recipe URLs.
+- [x] **Step 3 — Gamification & Local Telemetry (Points 07, 37–46):** Live `0.00 Bytes Sent` `PerformanceObserver`/`fetch` interceptor, XP & Lv. 1–20 quadratic progression, theme/slot unlocks, forgiving streaks with freeze shields, 3 daily micro-quests, milestone badges, output-verified XP guard, corner toasts, and HMAC-signed JSON Save Key export/import.
+- [x] **Step 4 — Wave 2–3 Heavyweight WASM/WebGPU & Local AI (Points 49, 54–60, 65–76):** Lazy-loaded `Tesseract.js` OCR, WebGPU background removal (`ONNX Runtime Web`), `ffmpeg.wasm` + Whisper SRT + NL-to-FFmpeg, `DuckDB-WASM` 100MB+ CSV/Parquet + NL-to-SQL studio, and opt-in `WebLLM`/`Transformers.js` + `Voy`/`Minisearch` hybrid RAG with constrained JSON action contracts.
+- [x] **Step 5 — Programmatic SEO, PWA & Production Hardening (Points 77–100):** Static `[toolSlug].astro` & `/r/[recipeSlug].astro` routes, JSON-LD rich snippets, automated link mesh, OpenGraph cards, multi-language static dictionaries, PWA `sw.js`, strict CSP/SRI, iframe-isolated ads, SPDX audit, and Playwright zero-upload E2E suite.

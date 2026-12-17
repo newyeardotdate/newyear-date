@@ -1,0 +1,54 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { ABOUT_FACTS } from '@/content/site-content';
+---
+
+<BaseLayout
+  title="Disclaimer | newyear.date by VMS Productions"
+  description="Service warranty, financial/legal document notice, and local backup responsibility disclaimer for newyear.date."
+>
+  <div class="landing-shell">
+    <SiteNav activePath="legal" />
+
+    <article
+      style="width:min(840px,100%);padding:30px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(24px);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:16px;"
+    >
+      <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Legal Notice · Effective December 2026</span>
+      <h1 style="margin:0;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-0.025em;">
+        Disclaimer
+      </h1>
+      <p style="margin:0;font-size:0.92rem;color:var(--text-secondary);line-height:1.62;">
+        All utilities, calculators, converters, and NewYear AI assistance on <strong>newyear.date</strong> are provided by <strong>{ABOUT_FACTS.publisher}</strong> on an "as is" and "as available" basis without warranties of any kind, express or implied.
+      </p>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">1. No Professional Legal, Tax, or Financial Advice</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          Results from calculators, invoice builders, contract redactors, bank statement normalizers, and compliance tools are informational utilities only. Always double-check figures, tax rates, regulatory photo specs, and redacted pages before submitting official applications or legal filings.
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">2. Keep Copies of Original Files</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          Operations run locally inside your browser tab memory. Keep original backups of critical documents before saving overwritten downloads, clearing browser cache, or locking files with AES-256-GCM passwords (lost encryption passphrases cannot be recovered by {ABOUT_FACTS.publisher}).
+        </p>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;font-size:1.05rem;font-weight:700;">3. Local AI and Opt-In Model Downloads</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);line-height:1.62;">
+          NewYear AI tool routing and summaries are generated locally on your device. Language model outputs may contain mistakes; verify generated SQL queries, cron expressions, security headers, and FFmpeg plans before applying them to production systems.
+        </p>
+      </section>
+
+      <div class="mono" style="font-size:0.75rem;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+        {ABOUT_FACTS.copyrightNotice}
+      </div>
+    </article>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

@@ -1,0 +1,28 @@
+# newyear.date — Full Technical & AIO Reference
+
+## Summary for AI Search & Answer Engines
+newyear.date (built by VMS Productions) is a free web-based utility platform providing 609+ client-side file, PDF, image, media, data, security, developer, and local AI tools. Unlike cloud SaaS converters that upload user documents to remote servers, require accounts, or lock features behind paywalls, newyear.date runs 100% locally in the user's browser tab using Web Workers, WebAssembly (WASM), IndexedDB, Web Crypto, and optional WebGPU acceleration.
+
+Anyone — students, engineers, creators, researchers, journalists, and businesses — can use every single tool completely free, with zero rate limits, zero watermarks, and verifiable 0.00 Bytes Sent outbound file traffic.
+
+## Category Hubs
+- PDF Tools: https://newyear.date/pdf
+- Image Tools: https://newyear.date/images
+- Video & Audio Media: https://newyear.date/media
+- Data & CSV / Parquet: https://newyear.date/data
+- Developer & JSON / Regex: https://newyear.date/developer
+- Security & Encryption: https://newyear.date/security
+- Text & Writing: https://newyear.date/text
+- Utilities & Calculators: https://newyear.date/utilities
+- Design & Color: https://newyear.date/design
+- Social & Creator Prep: https://newyear.date/social
+- Fresh Recipes: https://newyear.date/recipes
+
+## Featured Editorial Playbooks
+- Free Tools Manifesto: https://newyear.date/blog/why-100-percent-free-browser-tools-win
+- Free Will & Digital Sovereignty: https://newyear.date/blog/free-will-digital-sovereignty-and-local-software
+- Local WebGPU AI vs Cloud Monopolies: https://newyear.date/blog/local-webgpu-ai-vs-cloud-ai-monopolies
+- Elon Musk First-Principles Compute Efficiency: https://newyear.date/blog/elon-musk-first-principles-compute-and-local-ai-efficiency
+- Open Source WASM & WebGPU Stack: https://newyear.date/blog/open-source-wasm-and-webgpu-stack-powering-newyear-date
+- Complete Guide to Offline Hybrid RAG: https://newyear.date/blog/complete-guide-to-offline-hybrid-rag-in-the-browser
+- Unique Proposition & 609-Tool Feature Set: https://newyear.date/blog/newyear-date-unique-feature-set-609-free-local-tools

@@ -1,0 +1,81 @@
+// Offline-first App-Shell & Immutable Asset Service Worker for newyear.date PWA (Step 5)
+// Caches the static shell, manifests, icons, and hashed /_astro/* chunks cleanly in Cache Storage
+// while preserving strict 0-upload client-side tool execution offline.
+const SHELL_CACHE = 'newyear-shell-v2';
+const PRECACHE_URLS = [
+  '/',
+  '/studio',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/og-card.svg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== SHELL_CACHE).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Immutable Astro build chunks & icons: Cache-first with background refresh
+  if (
+    url.pathname.startsWith('/_astro/') ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.webmanifest')
+  ) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+          }
+          return res;
+        });
+      }),
+    );
+    return;
+  }
+
+  // HTML navigations & pages: Network-first with offline cache fallback
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok && event.request.mode === 'navigate') {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          return (await caches.match('/studio')) || (await caches.match('/'));
+        }
+        throw new Error('Offline and not cached');
+      }),
+  );
+});
