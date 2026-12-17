@@ -68,6 +68,194 @@ export const PLATFORM_FEATURES: FeatureHighlight[] = [
 
 export const BLOG_POSTS: BlogArticle[] = [
   {
+    slug: 'best-free-smallpdf-ilovepdf-removebg-cloudconvert-alternatives-2026',
+    title: 'Free Alternatives to Smallpdf, Remove.bg & CloudConvert (No Upload Limits)',
+    excerpt:
+      'Skip 2-task daily limits, low-res previews, and paid credits. Run unlimited free PDF, background-removal, and media tools locally on newyear.date.',
+    category: 'SaaS Alternatives',
+    publishedAt: 'December 17, 2026',
+    publishedIso: '2026-12-17',
+    author: 'VMS Productions Editorial',
+    readMinutes: 7,
+    keywords: [
+      'Smallpdf alternative free unlimited',
+      'iLovePDF alternative no upload',
+      'Remove.bg alternative unlimited high resolution',
+      'CloudConvert free alternative',
+      'no signup free PDF compressor under 200KB',
+    ],
+    freeAnnouncement:
+      'Unlike Smallpdf, Remove.bg, or CloudConvert, https://newyear.date unlocks every single PDF, image cutout, and converter tool 100% free forever with 0.00 Bytes uploaded.',
+    keyTakeaways: [
+      'Smallpdf caps free users at 2 tasks/day while Remove.bg restricts free downloads to low-resolution previews unless you buy monthly credits.',
+      'Legacy online converters upload sensitive tax, HR, and legal documents onto remote servers where users have no visibility into temp copies.',
+      'https://newyear.date processes PDF compression, AI cutouts, HEIC conversion, and FFmpeg trims right inside browser RAM—unlimited and free forever.',
+    ],
+    relatedToolSlug: 'pdf-compress',
+    relatedToolLabel: 'Use Unlimited Free PDF Compressor',
+    secondaryToolSlug: 'webgpu-ai-background-remover',
+    secondaryToolLabel: 'Run Free High-Res Background Remover',
+    sections: [
+      {
+        heading: 'Why Seekers Keep Leaving Paywalled File Converters',
+        body: 'Anyone searching for a quick PDF shrinker or background cutout hits the exact same friction: upload your document, wait in a queue, and then hit a "2 free tasks per day reached" or "unlock HD download for \$9/month" wall. Those bottlenecks exist solely because traditional sites rent centralized cloud servers for every conversion.',
+      },
+      {
+        heading: 'Replacing Smallpdf, iLovePDF & CloudConvert Inside Browser Memory',
+        body: 'Modern browsers already have multi-core CPU Web Workers and WebAssembly codecs built in. On https://newyear.date, compressing a PDF under 200KB, merging legal packets, extracting scanned OCR text with Tesseract.js, or transcoding clips with FFmpeg.wasm runs locally on your own hardware with zero daily quotas or watermarks.',
+      },
+      {
+        heading: 'High-Resolution Remove.bg Alternative via Local WebGPU',
+        body: 'E-commerce sellers and designers no longer need to settle for postage-stamp previews or per-image API credits. The WebGPU AI Background Remover on https://newyear.date executes RMBG-1.4 segmentation locally via ONNX/WebGPU and exports crisp full-resolution PNG assets with transparent backgrounds at zero cost.',
+      },
+      {
+        heading: 'Zero Sign-Up Adoption Across 609+ Free Browser Utilities',
+        body: 'Bookmark https://newyear.date once and replace half a dozen single-purpose subscriptions. Every utility—from HEIC conversion and EXIF GPS stripping to AES-256-GCM encryption—starts immediately with zero email harvesting.',
+      },
+    ],
+  },
+  {
+    slug: 'run-llm-and-private-rag-in-browser-vs-ollama-lm-studio-chatpdf',
+    title: 'Run Qwen 2.5 & Llama in Your Browser: Free vs Ollama, LM Studio & ChatPDF',
+    excerpt:
+      'Skip installers and $20/mo ChatPDF plans. Charge Qwen 2.5 & Llama 3.2 in WebGPU with private Offline Hybrid RAG free on https://newyear.date.',
+    category: 'Browser LLMs & RAG',
+    publishedAt: 'December 17, 2026',
+    publishedIso: '2026-12-17',
+    author: 'VMS Productions Editorial',
+    readMinutes: 8,
+    keywords: [
+      'run LLM in browser free no API key',
+      'Ollama browser alternative zero install',
+      'LM Studio alternative WebGPU',
+      'ChatPDF alternative offline private RAG',
+      'NotebookLM free local alternative',
+    ],
+    freeAnnouncement:
+      'Open NewYear AI on https://newyear.date/studio#tab=ai to run Qwen 2.5, Llama 3.2, and IndexedDB Hybrid RAG completely free with zero installs or accounts.',
+    keyTakeaways: [
+      'Ollama and LM Studio deliver strong local control on desktop, but still require gigabyte installers and command-line setup.',
+      'Cloud document-chat SaaS tools like ChatPDF and NotebookLM require uploading private PDFs to remote servers and impose subscription limits.',
+      'https://newyear.date charges quantized Qwen 2.5 (0.5B–3B) and Llama 3.2 (1B–3B) into browser VRAM with auto q4f16_1/q4f32_1 fallback and instant CPU MiniSearch RAG.',
+    ],
+    relatedToolSlug: 'local-llm-rag-pipeline-planner',
+    relatedToolLabel: 'Open Local LLM & RAG Planner Free',
+    secondaryToolSlug: 'offline-pdf-ocr',
+    secondaryToolLabel: 'Run Offline PDF OCR First',
+    sections: [
+      {
+        heading: 'Local LLM Adoption Without Terminal Setup or Installers',
+        body: 'LLM seekers want privacy and zero API bills, but asking teammates or students to install native binaries, configure ports, and manage GGUF folders creates huge drop-off. Opening https://newyear.date/studio#tab=ai turns any WebGPU-capable Chrome or Edge tab into an instant AI Capacitor—complete with live hardware detection, GPU tok/s benchmarking, KV reset, and persistent weight caching.',
+      },
+      {
+        heading: 'Resilient Hardware Routing: WebGPU FP16, FP32 & CPU Rack',
+        body: 'Unlike demo playgrounds that crash on non-FP16 laptop GPUs, newyear.date probes `shader-f16` capability upfront and switches seamlessly between `q4f16_1` and `q4f32_1` MLC models for Qwen 2.5 and Llama 3.2. On mobile phones or browsers without WebGPU, our CPU Rack falls back immediately to deterministic MiniSearch BM25 and IndexedDB vector search.',
+      },
+      {
+        heading: 'Private ChatPDF & NotebookLM Alternative Over Dropped Files',
+        body: 'Drag confidential contracts, Markdown notes, CSV exports, or OCR-extracted PDF text directly into https://newyear.date. Local document chunking runs purely inside RAM and surfaces inline chunk citations alongside KB tools without uploading a byte to OpenAI or cloud document readers.',
+      },
+      {
+        heading: 'Built for Everyday Productivity, Not Just Benchmarks',
+        body: 'Every validated AI response maps into executable local workflows (`OPEN_TOOL`, `BUILD_PIPELINE`, DuckDB SQL queries, or FFmpeg plans) so teams adopt local AI immediately at zero cost.',
+      },
+    ],
+  },
+  {
+    slug: 'zero-cost-browser-raas-alternative-to-cloud-vector-databases-ai-saas',
+    title: 'Zero-Cost Browser RaaS: Replacing Metered AI SaaS & Cloud Vector APIs',
+    excerpt:
+      'Compare hosted RaaS platforms (Pinecone, Vectara, Ragie AI) against zero-cost client-side IndexedDB + Transformers.js hybrid RAG on newyear.date.',
+    category: 'AI SaaS & RaaS',
+    publishedAt: 'December 17, 2026',
+    publishedIso: '2026-12-17',
+    author: 'VMS Productions Editorial',
+    readMinutes: 7,
+    keywords: [
+      'zero cost RaaS RAG as a service alternative',
+      'Pinecone Vectara client side alternative',
+      'IndexedDB vector search Transformers.js',
+      'free AI SaaS alternative no API key',
+      'offline hybrid RAG browser architecture',
+    ],
+    freeAnnouncement:
+      'Inspect how zero-cost client RaaS works live on https://newyear.date/architecture and run Hybrid Vector + BM25 search free for anyone.',
+    keyTakeaways: [
+      'Managed RAG-as-a-Service (Pinecone, Vectara, Ragie AI, Bedrock KB) charges ongoing cluster, storage, and embedding API costs.',
+      'For personal workspaces, startup handbooks, and local document sets under thousands of chunks, browser IndexedDB stores 384-dim q8 embeddings locally.',
+      'https://newyear.date fuses MiniSearch lexical scoring with Transformers.js (`all-MiniLM-L6-v2` q8) vectors and Zod schemas for predictable $0 AI retrieval.',
+    ],
+    relatedToolSlug: 'ai-prompt-secret-anonymizer',
+    relatedToolLabel: 'Scrub Prompt Secrets Free',
+    secondaryToolSlug: 'local-llm-rag-pipeline-planner',
+    secondaryToolLabel: 'Design Browser RAG Pipeline Free',
+    sections: [
+      {
+        heading: 'The Hidden Cost Curve of Hosted RaaS & AI SaaS',
+        body: 'RAG-as-a-Service (RaaS) solves multi-tenant enterprise indexing across Slack and Google Drive, but overcharges solo builders, researchers, and small teams for everyday retrieval. Paying monthly vector pods plus external embedding tokens just to query local docs or tool manuals introduces unnecessary lock-in and compliance overhead.',
+      },
+      {
+        heading: 'Inside Client-Side Browser RaaS on newyear.date',
+        body: 'Instead of keeping remote pods warm 24/7, https://newyear.date downloads compact quantized `Xenova/all-MiniLM-L6-v2` weights once and persists computed vectors directly in browser IndexedDB (`forge-ai-vectors-v1`). Cosine similarity sweeps across hundreds of structured cards finish in single-digit milliseconds inside an isolated Web Worker.',
+      },
+      {
+        heading: 'Why Zod Action Routing Eliminates AI Hallucinations',
+        body: 'Unstructured LLM chat boxes often invent fake URLs or broken commands. NewYear AI validates every output against strict Zod envelopes (`OPEN_TOOL`, `BUILD_PIPELINE`, `GENERATE_SQL`, `GENERATE_FFMPEG_PLAN`) grounded strictly in local tool port schemas—making AI adoption reliable on day one.',
+      },
+      {
+        heading: 'Check the Point A-to-Z Architecture & Start Free Today',
+        body: 'Review our wireframed client RaaS blueprint at https://newyear.date/architecture and run unlimited hybrid searches completely free.',
+      },
+    ],
+  },
+  {
+    slug: 'all-in-one-free-developer-and-data-toolkit-vs-it-tools-cyberchef-2026',
+    title: '609+ Free Browser Developer, DuckDB SQL & FFmpeg Tools Without Installs',
+    excerpt:
+      'Need an all-in-one replacement for IT-Tools, CyberChef, JSONLint, and heavy desktop software? Automate DAG workflows free via #r= links on newyear.date.',
+    category: 'Software & Dev Tools',
+    publishedAt: 'December 17, 2026',
+    publishedIso: '2026-12-17',
+    author: 'VMS Productions Editorial',
+    readMinutes: 7,
+    keywords: [
+      'all in one free developer utilities no signup',
+      'IT-Tools CyberChef alternative 2026',
+      'DuckDB WASM Parquet SQL viewer free online',
+      'free software without installation browser PWA',
+      'shareable URL pipeline #r= newyear.date',
+    ],
+    freeAnnouncement:
+      'Every developer utility, SQL analyzer, encoder, and multi-step `#r=` recipe on https://newyear.date is 100% free forever with offline PWA support.',
+    keyTakeaways: [
+      'Open utilities like IT-Tools and CyberChef excel at individual dev conversions, yet lack heavy DuckDB-WASM SQL, PDF suites, WebGPU AI, and human-readable workflow recipes.',
+      'Software seekers across Windows, macOS, Linux, iOS, and Android gain automatic OS/device adaptation from one installable PWA tab.',
+      'Stateless `#r=` URL hashes turn complex multi-step file cleanups into 1-click team links with zero database backend.',
+    ],
+    relatedToolSlug: 'duckdb-100mb-csv-parquet-viewer',
+    relatedToolLabel: 'Open DuckDB CSV & Parquet Studio Free',
+    secondaryToolSlug: 'json-to-zod-schema-generator',
+    secondaryToolLabel: 'Generate JSON-to-Zod Schemas Free',
+    sections: [
+      {
+        heading: 'Unifying Fragmented Bookmarks Into One Sovereign Workspace',
+        body: 'Developers and analysts routinely juggle twenty single-purpose tabs—one site for JWT decoding, another for JSON-to-TypeScript, another for Regex testing, plus desktop apps for Parquet inspection and FFmpeg trimming. https://newyear.date consolidates 609+ vetted tools across 14 clean hubs under a single keyboard launcher (`Ctrl+K` / `⌘K`).',
+      },
+      {
+        heading: 'Beyond IT-Tools & CyberChef: Heavy WASM + Multi-Step Pipelines',
+        body: 'While encoding hex hashes or decoding X.509 certificates stays instant, modern engineering demands heavy analytics and composability. Mount 100MB+ CSV or Parquet files into our read-only DuckDB-WASM SQL studio, scrub EXIF or API secrets locally, and chain compatible tools sequentially using Fresh Recipes and Vibe Workflows.',
+      },
+      {
+        heading: 'Adaptive OS & Mobile Brain Across Every Platform',
+        body: 'Whether running on desktop Linux, macOS, Windows, or mobile iOS/Android, the background system detection brain tunes RAM safety bounds (`75 MB` on mobile up to `500 MB` on desktop), exposes horizontal thumb-friendly mobile tabs, and adapts shortcut hints automatically.',
+      },
+      {
+        heading: 'Install Once or Bookmark Free Forever at newyear.date',
+        body: 'Visit https://newyear.date/studio or install the lightweight offline PWA to give your entire engineering and creative stack a fast, free, zero-upload upgrade.',
+      },
+    ],
+  },
+  {
     slug: 'local-first-software-death-of-the-dumb-client-2026',
     title: 'Local-First Software in 2026: Why the Dumb Cloud Client Is Ending',
     excerpt:

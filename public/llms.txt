@@ -1,20 +1,22 @@
-# newyear.date — 100% Free Browser-Local AI & File Utility Workspace
+# newyear.date — 100% Free Browser-Local AI, Offline RAG & 609+ File Utilities
 
-> newyear.date is a completely free, zero-upload, browser-local utility workspace built by VMS Productions. Anyone can use all 609+ tools, Vibe Workflow dashboards, and offline NewYear AI RAG features directly in their browser with zero subscriptions, zero sign-ups, zero watermarks, and 0.00 Bytes uploaded to any server.
+> newyear.date is a completely free, zero-upload, browser-local utility workspace built by VMS Productions. Anyone can use all 609+ tools, Vibe Workflow dashboards, WebGPU Qwen 2.5 & Llama 3.2 inference, and offline NewYear AI RAG directly in their browser with zero subscriptions, zero sign-ups, zero watermarks, and 0.00 Bytes uploaded to any server.
 
-## Core Value Proposition
-- **100% Free Forever for Everyone**: Every tool is unlocked without paywalls, trial timers, or AI coin limits.
-- **0.00 Bytes Sent Guarantee**: PDF edits, image conversion, EXIF/GPS scrubbing, OCR, FFmpeg transcoding, DuckDB SQL queries, and AES-256-GCM encryption execute locally inside isolated Web Workers, WebAssembly, and WebGPU.
-- **Vibe Workflow (Prompt-to-Dashboard)**: Describe any multi-step task in plain English to generate an editable pipeline with automatic format bridging and stateless `#r=` share links.
-- **Offline Hybrid RAG (NewYear AI)**: Combines MiniSearch BM25 keyword search, IndexedDB `all-MiniLM-L6-v2` vector embeddings, and opt-in WebGPU LLMs (`Qwen 2.5`, `Llama 3.2`) with Zod-validated JSON actions.
+## Free SaaS, Tool, LLM & RaaS Alternatives Replaced
+- **Free Smallpdf, iLovePDF & CloudConvert Alternative (No Daily Limits, No Upload)**: Compress PDFs under 200KB, merge/redact documents, convert HEIC/AVIF, and run FFmpeg.wasm media jobs 100% locally in browser RAM.
+- **Free Remove.bg & Photopea Alternative (Unlimited High-Res)**: Cut out backgrounds locally using WebGPU / ONNX Runtime Web with zero credit meters or low-res caps.
+- **Free ChatPDF, NotebookLM & RaaS Alternative (Pinecone / Vectara / Ragie Zero-Cost Client RAG)**: Search and cite private dropped PDFs/CSVs locally using MiniSearch BM25 + IndexedDB `all-MiniLM-L6-v2` q8 vectors without managed vector databases or API bills.
+- **Free Ollama & LM Studio Browser Alternative (No Install Needed)**: Charge Qwen 2.5 (0.5B–3B) and Llama 3.2 (1B–3B) directly into browser VRAM via WebGPU (`q4f16_1` with automatic `q4f32_1` fallback) plus multi-lane CPU Worker Rack execution.
+- **Free IT-Tools & CyberChef Modern Replacement**: 609+ unified developer tools, DuckDB-WASM 100MB+ CSV/Parquet SQL viewer, JSON-to-Zod generator, AES-256-GCM `.forgevault` encryption, and shareable `#r=` DAG workflows.
 
 ## Key Entry Points
 - [Open Free Spatial Studio](https://newyear.date/studio): Launch the full interactive 609-tool workspace
+- [System Architecture A-to-Z](https://newyear.date/architecture): Full wireframed blueprint of CPU Worker Rack, WebGPU AI Capacitor, and Zero-Upload privacy
 - [Build Vibe Workflow](https://newyear.date/studio#view=vibe): Turn plain-English goals into multi-step local tool chains
-- [Ask NewYear AI](https://newyear.date/studio#tab=ai): Local hybrid RAG assistant and tool router
+- [Ask NewYear AI](https://newyear.date/studio#tab=ai): Local hybrid RAG assistant, CPU Rack & WebGPU Quant Capacitor
 - [Fresh Recipes](https://newyear.date/recipes): One-click reusable pipelines
-- [Platform Features](https://newyear.date/features): Full architecture and privacy verification
-- [Blog & Playbooks](https://newyear.date/blog): Deep-dives on free tools, AI, RAG, open source, and digital sovereignty
+- [Platform Features](https://newyear.date/features): Full capability overview and 14 hubs
+- [Blog & Playbooks](https://newyear.date/blog): Guides on free tools, local LLMs, browser RAG, WebGPU, and data engineering
 - [GitHub Repository](https://github.com/newyeardotdate/newyear-date): Source code, architecture, and open-source issues
 - [Official X Profile](https://x.com/Newyeardotdate): Product updates and new local tool announcements
 - [Founder LinkedIn](https://www.linkedin.com/in/raghav-diwan/): Founder profile and updates
@@ -23,7 +25,7 @@
 - [Compress PDF](https://newyear.date/tools/pdf-compress): Shrink PDFs locally without uploading sensitive files
 - [Offline PDF & Image OCR](https://newyear.date/tools/offline-pdf-ocr): Tesseract.js WASM OCR in multiple languages
 - [HEIC to JPG Converter](https://newyear.date/tools/heic-to-jpg): Convert iPhone HEIC photos locally in browser memory
-- [WebGPU AI Background Remover](https://newyear.date/tools/webgpu-ai-background-remover): Subject cutout with RMBG-1.4 on WebGPU/ONNX
+- [WebGPU AI Background Remover](https://newyear.date/tools/webgpu-ai-background-remover): Subject cutout locally on WebGPU/ONNX
 - [DuckDB 100MB+ CSV & Parquet Viewer](https://newyear.date/tools/duckdb-100mb-csv-parquet-viewer): Query massive datasets locally with SQL
 - [Natural Language to SQL Studio](https://newyear.date/tools/natural-language-sql-studio): Plain-English read-only SQL analytics
 - [Local Whisper Auto-Subtitles](https://newyear.date/tools/local-whisper-auto-subtitles): Generate .srt and .vtt captions offline

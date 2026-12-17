@@ -70,6 +70,22 @@ const homeJsonLd = [
           text: 'NewYear AI combines MiniSearch BM25 lexical search with IndexedDB vector embeddings (all-MiniLM-L6-v2) and opt-in local WebGPU models (Qwen 2.5 / Llama 3.2) validated by Zod schemas.',
         },
       },
+      {
+        '@type': 'Question',
+        name: 'Is newyear.date a free no-upload alternative to Smallpdf, iLovePDF, Remove.bg, and CloudConvert?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Unlike metered cloud converters that limit daily tasks or upload documents to remote servers, newyear.date processes PDFs, images, videos, and SQL datasets inside browser RAM with zero task caps, zero watermarks, and 0.00 Bytes uploaded.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Can newyear.date run local LLMs and private RAG without Ollama, LM Studio, or ChatPDF?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Chrome and Edge users with WebGPU can charge quantized Qwen 2.5 and Llama 3.2 models directly into browser VRAM alongside client-side IndexedDB RAG without installing desktop binaries or paying per-token AI SaaS or RaaS fees.',
+        },
+      },
     ],
   },
 ];
@@ -85,8 +101,8 @@ const topPicks = [
 ---
 
 <BaseLayout
-  title={`newyear.date | 100% Free Browser-Local AI & ${TOOLS_MANIFEST.length} File Tools`}
-  description={`100% free browser-local workspace with ${TOOLS_MANIFEST.length} PDF, image, SQL, and WebGPU AI tools. Zero uploads, zero logins.`}
+  title={`newyear.date | Free Browser AI, Offline RAG & ${TOOLS_MANIFEST.length}+ No-Upload Tools`}
+  description={`100% free no-signup alternative to Smallpdf, Remove.bg, ChatPDF & LM Studio: ${TOOLS_MANIFEST.length}+ zero-upload PDF, image, DuckDB SQL, FFmpeg & WebGPU Llama/Qwen RAG tools.`}
   jsonLd={homeJsonLd}
 >
   <div class="landing-shell">
@@ -182,9 +198,9 @@ const topPicks = [
       </h1>
 
       <p
-        style="margin:0;max-width:640px;font-size:1rem;color:var(--text-secondary);line-height:1.6;"
+        style="margin:0;max-width:680px;font-size:1rem;color:var(--text-secondary);line-height:1.6;"
       >
-        Give messy PDFs, heavy videos, private photos, and raw spreadsheets a clean slate right inside browser memory. Zero uploads, zero sign-in, and zero paywalls.
+        Replace paywalled PDF editors, credit-gated AI SaaS, and heavy desktop software with one free browser tab. Shrink PDFs, cut out image backgrounds, query 100MB+ Parquet via DuckDB, edit media with FFmpeg, and run local WebGPU Qwen 2.5 / Llama RAG—with zero logins, zero watermarks, and 0.00 Bytes uploaded.
       </p>
 
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:4px;">
@@ -218,7 +234,7 @@ const topPicks = [
           <span class="font-cursive" style="font-size:1.3rem;">built for speed &amp; privacy</span>
         </h2>
         <a href="/features" style="font-size:0.84rem;font-weight:600;color:var(--hint);text-decoration:none;">
-          Full architecture details →
+          Full capabilities &amp; architecture →
         </a>
       </div>
       <div class="spatial-bento-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
@@ -230,6 +246,38 @@ const topPicks = [
             <span style="font-size:0.78rem;font-weight:700;color:var(--hint);margin-top:auto;">{feat.ctaLabel} →</span>
           </a>
         ))}
+      </div>
+    </section>
+
+    <!-- 2b. Seeker Adoption Matrix: Replace Paid SaaS, Cloud RaaS & Installers -->
+    <section
+      aria-label="Free alternatives to paid file SaaS, AI SaaS, RaaS, and local LLM runners"
+      style="width:min(1120px,100%);padding:20px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
+    >
+      <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;font-size:1.12rem;font-weight:700;">
+          One Free Suite Replacing Paid SaaS, RaaS &amp; Heavy Software
+        </h2>
+        <a href="/architecture" style="font-size:0.84rem;font-weight:600;color:var(--hint);text-decoration:none;">
+          See A-to-Z Wireframed Blueprint →
+        </a>
+      </div>
+      <div class="spatial-bento-grid">
+        <a href="/tools/pdf-compress" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Free PDF &amp; File Tools</span>
+          <strong style="font-size:0.94rem;">No-Limit Smallpdf &amp; CloudConvert Alternative</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Compress under 200KB, merge, redact &amp; OCR PDFs without 2-task caps or remote server uploads.</p>
+        </a>
+        <a href="/studio#tab=ai" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Local LLM &amp; Offline RAG</span>
+          <strong style="font-size:0.94rem;">Zero-Install Ollama, ChatPDF &amp; RaaS Alternative</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Charge Qwen 2.5 &amp; Llama 3.2 in WebGPU + IndexedDB Hybrid RAG with $0 API keys or Pinecone bills.</p>
+        </a>
+        <a href="/tools/duckdb-100mb-csv-parquet-viewer" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Dev, SQL &amp; Media AI</span>
+          <strong style="font-size:0.94rem;">IT-Tools, Remove.bg &amp; DuckDB Studio Unified</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">High-res WebGPU background removal, FFmpeg trims, Parquet SQL OLAP &amp; Zod schemas free forever.</p>
+        </a>
       </div>
     </section>
 

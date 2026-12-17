@@ -63,6 +63,26 @@ const PLAIN_PHRASE_RULES: { keywords: string[]; toolIds: string[] }[] = [
   { keywords: ['invoice', 'bill', 'receipt'], toolIds: ['invoice-generator', 'receipt-generator', 'quote-generator'] },
   { keywords: ['lock', 'password', 'secret', 'encrypt'], toolIds: ['encrypt-file', 'pdf-protect', 'password-generator'] },
   { keywords: ['whatsapp', 'discord', 'video size', 'shrink video'], toolIds: ['video-compress', 'video-trim'] },
+  {
+    keywords: ['smallpdf', 'ilovepdf', 'pdf24', 'adobe', 'stirling pdf', 'no upload pdf'],
+    toolIds: ['pdf-compress', 'pdf-merge', 'pdf-target-size-shrink', 'offline-pdf-ocr'],
+  },
+  {
+    keywords: ['remove.bg', 'removebg', 'cutout', 'photopea', 'tinypng', 'squoosh', 'avif'],
+    toolIds: ['webgpu-ai-background-remover', 'nextgen-avif-mozjpeg-codec-suite', 'image-compress'],
+  },
+  {
+    keywords: ['chatpdf', 'notebooklm', 'anythingllm', 'pinecone', 'vectara', 'ragie', 'raas', 'local rag', 'ollama', 'lm studio', 'webllm', 'qwen', 'llama'],
+    toolIds: ['local-llm-rag-pipeline-planner', 'ai-prompt-secret-anonymizer', 'offline-pdf-ocr'],
+  },
+  {
+    keywords: ['cloudconvert', 'ffmpeg', 'whisper', 'subtitles', 'transcode'],
+    toolIds: ['prompt-to-ffmpeg-clip-planner', 'local-whisper-auto-subtitles', 'heic-to-jpg'],
+  },
+  {
+    keywords: ['it-tools', 'cyberchef', 'parquet', 'duckdb', 'snowflake', 'sql csv', 'zod'],
+    toolIds: ['duckdb-100mb-csv-parquet-viewer', 'natural-language-sql-studio', 'json-to-zod-schema-generator', 'json-formatter'],
+  },
 ];
 
 /**
