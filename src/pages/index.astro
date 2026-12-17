@@ -72,20 +72,50 @@ const homeJsonLd = [
       },
       {
         '@type': 'Question',
-        name: 'Is newyear.date a free no-upload alternative to Smallpdf, iLovePDF, Remove.bg, and CloudConvert?',
+        name: 'Is newyear.date a free no-upload alternative to Canva, Smallpdf, iLovePDF, CapCut, and Remove.bg?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Unlike metered cloud converters that limit daily tasks or upload documents to remote servers, newyear.date processes PDFs, images, videos, and SQL datasets inside browser RAM with zero task caps, zero watermarks, and 0.00 Bytes uploaded.',
+          text: 'Yes. Unlike Canva Pro or metered cloud converters that limit daily tasks or upload documents to remote servers, newyear.date processes social graphics, PhotoQuill filters, PDFs, audio/video timelines, documents, and SQL datasets inside browser RAM with zero task caps, zero watermarks, and 0.00 Bytes uploaded.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Can newyear.date run local LLMs and private RAG without Ollama, LM Studio, or ChatPDF?',
+        name: 'Can newyear.date run Qwen 2.5, Llama 3.2, and private RAG free without Ollama or ChatPDF?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Chrome and Edge users with WebGPU can charge quantized Qwen 2.5 and Llama 3.2 models directly into browser VRAM alongside client-side IndexedDB RAG without installing desktop binaries or paying per-token AI SaaS or RaaS fees.',
+          text: 'Yes. Chrome and Edge users with WebGPU can charge quantized Qwen 2.5 (0.5B, 1.5B, 3B) and Llama 3.2 (1B, 3B) models directly into browser VRAM alongside client-side IndexedDB Hybrid RAG without installing desktop binaries or paying per-token API fees.',
         },
       },
+      {
+        '@type': 'Question',
+        name: 'Does newyear.date include New Year 2027 date tools and future browser-local workflows?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Visit newyear.date/2027 for live New Year 2027 countdowns, date-difference and working-days calculators, 2027 card templates, invoice PDFs, and 609 free offline tools built for the local-first era.',
+        },
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'newyear.date OpenStudio',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web Browser (Windows, macOS, Linux, iOS, Android)',
+    url: `${PRIMARY_ORIGIN}/studio`,
+    description: `Free browser-local alternative to Canva, iLovePDF, CapCut, MS Word Web, ChatPDF, and Ollama with ${TOOLS_MANIFEST.length} zero-upload tools and in-browser WebGPU Qwen 2.5 & Llama 3.2 models.`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    featureList: [
+      'Canva & PhotoQuill Visual Design Studio (filters, text layers, mockups, WebGPU cutouts, ICO export)',
+      'Visual PDF Studio (sign, edit, merge, split, annotate, redact, OCR, compress under 200KB)',
+      'CapCut-style Media Timeline Studio (waveforms, trim, PCM16 WAV synth, FFmpeg.wasm, Whisper captions)',
+      'MS Word & Business Studio (ATS resume audit, diff, structured PDF invoice generator)',
+      'Data & DuckDB SQL Studio (CSV charts, 100MB+ Parquet SQL, local ZIP)',
+      'Free In-Browser WebGPU AI (Qwen 2.5 0.5B–3B, Llama 3.2 1B–3B, Offline IndexedDB RAG)',
     ],
   },
 ];
@@ -101,8 +131,9 @@ const topPicks = [
 ---
 
 <BaseLayout
-  title={`newyear.date | Free Browser AI, Offline RAG & ${TOOLS_MANIFEST.length}+ No-Upload Tools`}
-  description={`100% free no-signup alternative to Smallpdf, Remove.bg, ChatPDF & LM Studio: ${TOOLS_MANIFEST.length}+ zero-upload PDF, image, DuckDB SQL, FFmpeg & WebGPU Llama/Qwen RAG tools.`}
+  title={`newyear.date | Free Alternative to Canva & Cloud AI · 609+ Tools (2027)`}
+  description={`Free no-signup alternative to Canva, iLovePDF, Smallpdf, CapCut, Remove.bg & ChatPDF: ${TOOLS_MANIFEST.length}+ zero-upload browser tools, 2027 date planners & free WebGPU Qwen 2.5 / Llama 3.2 AI.`}
+  keywords="newyear.date, new year 2027 tools, free alternative to Canva, free PDF editor iLovePDF alternative, free Qwen 2.5 Llama browser AI, free local tools 2027, WebGPU RAG"
   jsonLd={homeJsonLd}
 >
   <div class="landing-shell">
@@ -249,34 +280,77 @@ const topPicks = [
       </div>
     </section>
 
-    <!-- 2b. Seeker Adoption Matrix: Replace Paid SaaS, Cloud RaaS & Installers -->
+    <!-- 2b. Seeker Adoption Matrix & Comparison Sheet: Replace Paid SaaS, Canva, Cloud AI & Installers -->
     <section
-      aria-label="Free alternatives to paid file SaaS, AI SaaS, RaaS, and local LLM runners"
+      aria-label="Free alternatives comparison sheet against Canva, iLovePDF, CapCut, Remove.bg, ChatPDF, and Ollama"
       style="width:min(1120px,100%);padding:20px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
     >
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <h2 style="margin:0;font-size:1.12rem;font-weight:700;">
-          One Free Suite Replacing Paid SaaS, RaaS &amp; Heavy Software
+          Free Alternative to Canva, iLovePDF, CapCut &amp; Paid AI SaaS (2027)
         </h2>
-        <a href="/architecture" style="font-size:0.84rem;font-weight:600;color:var(--hint);text-decoration:none;">
-          See A-to-Z Wireframed Blueprint →
-        </a>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="/compare" style="font-size:0.84rem;font-weight:700;color:var(--hint);text-decoration:none;">
+            Full Comparison Sheets →
+          </a>
+          <a href="/ai" style="font-size:0.84rem;font-weight:600;color:var(--text-primary);text-decoration:none;">
+            Free Qwen 2.5 &amp; Llama →
+          </a>
+          <a href="/2027" style="font-size:0.84rem;font-weight:600;color:var(--text-primary);text-decoration:none;">
+            New Year 2027 Hub →
+          </a>
+        </div>
       </div>
+
+      <div class="csv-table-wrap">
+        <table class="csv-table" aria-label="Quick platform comparison">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Paid / Cloud Tools Replaced</th>
+              <th>newyear.date Advantage ($0 Forever)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Design &amp; Photo</strong></td>
+              <td>Canva Pro, PhotoQuill, Remove.bg</td>
+              <td>Canvas frames, 12+ pixel shaders, Brush, WebGPU cutout, ICO/PNG/PDF export</td>
+            </tr>
+            <tr>
+              <td><strong>PDF Visual Studio</strong></td>
+              <td>iLovePDF, Smallpdf, Acrobat Online</td>
+              <td>Sign, edit, annotate, redact, merge &amp; OCR with zero daily caps or server uploads</td>
+            </tr>
+            <tr>
+              <td><strong>Video, Audio &amp; Docs</strong></td>
+              <td>CapCut Web, MS Word Web, Invoice SaaS</td>
+              <td>Waveform trim, PCM16 .wav synth, ATS resume scorer &amp; PDF invoice generator</td>
+            </tr>
+            <tr>
+              <td><strong>Free Local AI &amp; RAG</strong></td>
+              <td>ChatGPT Plus, ChatPDF, Ollama, LM Studio</td>
+              <td>In-browser WebGPU <strong>Qwen 2.5</strong> &amp; <strong>Llama 3.2</strong> + Offline IndexedDB Hybrid RAG</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="spatial-bento-grid">
-        <a href="/tools/pdf-compress" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
-          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Free PDF &amp; File Tools</span>
-          <strong style="font-size:0.94rem;">No-Limit Smallpdf &amp; CloudConvert Alternative</strong>
-          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Compress under 200KB, merge, redact &amp; OCR PDFs without 2-task caps or remote server uploads.</p>
+        <a href="/compare" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Why We Are Good · Comparison</span>
+          <strong style="font-size:0.94rem;">Why Choose Browser-Local Over Cloud Subscriptions?</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Compare features, what you can build inside OpenStudio, and the 2027 future of local-first web software.</p>
         </a>
-        <a href="/studio#tab=ai" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
-          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Local LLM &amp; Offline RAG</span>
-          <strong style="font-size:0.94rem;">Zero-Install Ollama, ChatPDF &amp; RaaS Alternative</strong>
-          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Charge Qwen 2.5 &amp; Llama 3.2 in WebGPU + IndexedDB Hybrid RAG with $0 API keys or Pinecone bills.</p>
+        <a href="/ai" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Free WebGPU LLM Access</span>
+          <strong style="font-size:0.94rem;">Run Qwen 2.5 &amp; Llama 3.2 Free in Your Browser</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Quantized 0.5B–3B models + IndexedDB Hybrid RAG in Chrome/Edge VRAM with $0 API keys.</p>
         </a>
-        <a href="/tools/duckdb-100mb-csv-parquet-viewer" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
-          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">Dev, SQL &amp; Media AI</span>
-          <strong style="font-size:0.94rem;">IT-Tools, Remove.bg &amp; DuckDB Studio Unified</strong>
-          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">High-res WebGPU background removal, FFmpeg trims, Parquet SQL OLAP &amp; Zod schemas free forever.</p>
+        <a href="/2027" class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
+          <span class="format-chip" style="align-self:flex-start;color:var(--hint);">New Year 2027 Hub</span>
+          <strong style="font-size:0.94rem;">2027 Date Tools, Live Countdown &amp; Fresh Templates</strong>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">Date calculators, working-days schedules, 2027 social cards, and offline client invoices.</p>
         </a>
       </div>
     </section>

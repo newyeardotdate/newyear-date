@@ -10,6 +10,9 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     for (const route of [
       '/',
       '/studio',
+      '/compare',
+      '/ai',
+      '/2027',
       '/architecture',
       '/tools/json-formatter',
       '/tools/offline-pdf-ocr',
@@ -132,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v9');
+    expect(swText).toContain('newyear-shell-v10');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
@@ -228,7 +231,29 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     await page.goto('/tools/photo-editor', { waitUntil: 'networkidle' });
     await page.getByRole('tab', { name: /Adjust & Filters/i }).click();
     await page.getByRole('button', { name: /^Duotone$/i }).click();
+    await expect(page.getByRole('button', { name: /^ICO$/i })).toBeVisible();
     await page.getByRole('button', { name: /^ICO$/i }).click();
     await expect(page.locator('a[download$=".ico"]').first()).toBeVisible({ timeout: 10000 });
+  });
+
+  test('verifies on-page SEO/AEO/GEO comparison sheets, Qwen/Llama AI hub, and New Year 2027 hub', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of ['/compare', '/ai', '/2027']) {
+      const res = await page.goto(route, { waitUntil: 'networkidle' });
+      expect(res?.status()).toBe(200);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect(overflow).toBe(true);
+    }
+
+    await page.goto('/compare', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.locator('body')).toContainText(/Canva/i);
+
+    await page.goto('/ai', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toContainText(/Qwen 2\.5/i);
+    await expect(page.locator('body')).toContainText(/Llama 3\.2/i);
+
+    await page.goto('/2027', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#ny-2027-countdown')).toContainText(/2027|d /i);
   });
 });

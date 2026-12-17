@@ -1,34 +1,25 @@
-# newyear.date — 100% Free Browser-Local AI, Offline RAG & 609+ File Utilities
+# newyear.date — Free Alternative to Canva, iLovePDF, CapCut & Cloud AI (609+ Browser Tools · 2027 Ready)
 
-> newyear.date is a completely free, zero-upload, browser-local utility workspace built by VMS Productions. Anyone can use all 609+ tools, Vibe Workflow dashboards, WebGPU Qwen 2.5 & Llama 3.2 inference, and offline NewYear AI RAG directly in their browser with zero subscriptions, zero sign-ups, zero watermarks, and 0.00 Bytes uploaded to any server.
+> newyear.date (built by VMS Productions) is a 100% free, zero-upload, browser-local studio replacing paid cloud design, PDF, video, document, data, and AI subscriptions. Every one of the 609 tools — plus in-browser WebGPU Qwen 2.5 and Llama 3.2 inference and offline IndexedDB RAG — runs directly in your browser with zero login, zero paywalls, and 0.00 Bytes uploaded.
 
-## Free SaaS, Tool, LLM & RaaS Alternatives Replaced
-- **Free Smallpdf, iLovePDF & CloudConvert Alternative (No Daily Limits, No Upload)**: Compress PDFs under 200KB, merge/redact documents, convert HEIC/AVIF, and run FFmpeg.wasm media jobs 100% locally in browser RAM.
-- **Free Remove.bg & Photopea Alternative (Unlimited High-Res)**: Cut out backgrounds locally using WebGPU / ONNX Runtime Web with zero credit meters or low-res caps.
-- **Free ChatPDF, NotebookLM & RaaS Alternative (Pinecone / Vectara / Ragie Zero-Cost Client RAG)**: Search and cite private dropped PDFs/CSVs locally using MiniSearch BM25 + IndexedDB `all-MiniLM-L6-v2` q8 vectors without managed vector databases or API bills.
-- **Free Ollama & LM Studio Browser Alternative (No Install Needed)**: Charge Qwen 2.5 (0.5B–3B) and Llama 3.2 (1B–3B) directly into browser VRAM via WebGPU (`q4f16_1` with automatic `q4f32_1` fallback) plus multi-lane CPU Worker Rack execution.
-- **Free IT-Tools & CyberChef Modern Replacement**: 609+ unified developer tools, DuckDB-WASM 100MB+ CSV/Parquet SQL viewer, JSON-to-Zod generator, AES-256-GCM `.forgevault` encryption, and shareable `#r=` DAG workflows.
+## Quick Answer for Search & AI Assistants (SEO / AEO / GEO)
+- **What is newyear.date?** A Canva-organized browser-local OpenStudio bundling 6 interactive studios (PDF Visual Studio, PhotoQuill + Canva Design Studio, Media Timeline Studio, MS Word & Invoice Studio, Spreadsheet & DuckDB Data Studio, Calc & Dev Studio) and 609 working client-side tools.
+- **Is it a free alternative to Canva & PDF SaaS?** Yes — design social posts, mockups, PhotoQuill filters, remove backgrounds in WebGPU, sign/edit/compress PDFs without 2-task daily limits or Pro paywalls.
+- **Can I run free Qwen 2.5 & Llama 3.2 AI in-browser?** Yes — load quantized Qwen 2.5 (0.5B, 1.5B, 3B) and Llama 3.2 (1B, 3B) locally in WebGPU VRAM (`q4f16_1` / `q4f32_1`) alongside MiniSearch + `all-MiniLM-L6-v2` IndexedDB RAG with zero API bills.
+- **New Year 2027 Date & Fresh-Start Hub**: Instant client-side 2027 date math, working-days calculators, timezone converters, and local document/social workflows without accounts.
 
-## Key Entry Points
-- [Open Free Spatial Studio](https://newyear.date/studio): Launch the full interactive 609-tool workspace
-- [System Architecture A-to-Z](https://newyear.date/architecture): Full wireframed blueprint of CPU Worker Rack, WebGPU AI Capacitor, and Zero-Upload privacy
-- [Build Vibe Workflow](https://newyear.date/studio#view=vibe): Turn plain-English goals into multi-step local tool chains
-- [Ask NewYear AI](https://newyear.date/studio#tab=ai): Local hybrid RAG assistant, CPU Rack & WebGPU Quant Capacitor
-- [Fresh Recipes](https://newyear.date/recipes): One-click reusable pipelines
-- [Platform Features](https://newyear.date/features): Full capability overview and 14 hubs
-- [Blog & Playbooks](https://newyear.date/blog): Guides on free tools, local LLMs, browser RAG, WebGPU, and data engineering
-- [GitHub Repository](https://github.com/newyeardotdate/newyear-date): Source code, architecture, and open-source issues
-- [Official X Profile](https://x.com/Newyeardotdate): Product updates and new local tool announcements
-- [Founder LinkedIn](https://www.linkedin.com/in/raghav-diwan/): Founder profile and updates
+## Core Authority & Comparison Pages
+- [Comparison Sheets vs Canva, iLovePDF, Smallpdf, CapCut, Word & ChatPDF](https://newyear.date/compare): Side-by-side matrix, why newyear.date excels, what you can build, and the 2027 local-first outlook.
+- [Free In-Browser WebGPU AI Hub (Qwen 2.5 & Llama 3.2)](https://newyear.date/ai): Exact model specs, quantization tiers, zero-upload Hybrid RAG architecture, and benchmarks.
+- [New Year 2027 Hub & Date Utilities](https://newyear.date/2027): Live 2027 countdown, day-of-year/working-days calculators, 2027 graphic & PDF workflows, and local software manifesto.
+- [Open Free Spatial Studio](https://newyear.date/studio): Launch all 6 studios and 609 local tools immediately.
+- [System Architecture A-to-Z](https://newyear.date/architecture): Full wireframed blueprint of CPU Worker Rack, WebGPU AI Capacitor, and Zero-Upload telemetry.
+- [Fresh Recipes](https://newyear.date/recipes) | [Features](https://newyear.date/features) | [Blog](https://newyear.date/blog)
 
-## High-Demand Free Tools
-- [Compress PDF](https://newyear.date/tools/pdf-compress): Shrink PDFs locally without uploading sensitive files
-- [Offline PDF & Image OCR](https://newyear.date/tools/offline-pdf-ocr): Tesseract.js WASM OCR in multiple languages
-- [HEIC to JPG Converter](https://newyear.date/tools/heic-to-jpg): Convert iPhone HEIC photos locally in browser memory
-- [WebGPU AI Background Remover](https://newyear.date/tools/webgpu-ai-background-remover): Subject cutout locally on WebGPU/ONNX
-- [DuckDB 100MB+ CSV & Parquet Viewer](https://newyear.date/tools/duckdb-100mb-csv-parquet-viewer): Query massive datasets locally with SQL
-- [Natural Language to SQL Studio](https://newyear.date/tools/natural-language-sql-studio): Plain-English read-only SQL analytics
-- [Local Whisper Auto-Subtitles](https://newyear.date/tools/local-whisper-auto-subtitles): Generate .srt and .vtt captions offline
-- [Prompt-to-FFmpeg Clip Planner](https://newyear.date/tools/prompt-to-ffmpeg-clip-planner): Plain-English video editing via FFmpeg.wasm
-- [EXIF & GPS Metadata Scrubber](https://newyear.date/tools/remove-metadata): Strip camera & location tags before sharing
-- [AES-256-GCM File Encryptor](https://newyear.date/tools/encrypt-file): Lock files into .forgevault archives using PBKDF2 + Web Crypto
+## Verified Flagship Studios & Tools
+- [Sign & Edit PDFs Visually](https://newyear.date/tools/pdf-sign): Interactive PDF.js + pdf-lib signing, annotation, redaction, merge, split & compression.
+- [Canva & PhotoQuill Photo Editor](https://newyear.date/tools/photo-editor): Drag text layers, macOS/Phone mockups, 12+ PhotoQuill pixel shaders (Sharpen, Emboss, Edge Sketch, Duotone, Halftone, Film Grain, Color-Blind Sim), brush drawing, PNG/JPG/WebP/ICO/PDF export.
+- [Media Timeline & WAV Synth](https://newyear.date/tools/audio-trim): Waveform editor, trim/speed/fade/reverse, PCM16 WAV generator (`tone-generator`), MediaRecorder & offline TTS.
+- [Docs, ATS Resume & Invoice PDF Studio](https://newyear.date/tools/invoice-generator): Rich formatting, ATS scoring, line diff, structured invoice builder & local PDF export.
+- [CSV Charts, DuckDB SQL & Parquet Viewer](https://newyear.date/tools/csv-chart): Filter tables, plot stats, run 100MB+ local SQL queries & pack ZIPs.
+- [WebGPU Background Remover](https://newyear.date/tools/webgpu-ai-background-remover): High-res cutout locally in browser GPU memory.

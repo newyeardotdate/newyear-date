@@ -1,6 +1,6 @@
 ---
 interface Props {
-  activePath?: 'home' | 'recipes' | 'features' | 'blog' | 'architecture' | 'about' | 'legal';
+  activePath?: 'home' | 'recipes' | 'features' | 'compare' | 'ai' | 'y2027' | 'blog' | 'architecture' | 'about' | 'legal';
 }
 
 const { activePath = 'home' } = Astro.props;
@@ -55,6 +55,30 @@ const { activePath = 'home' } = Astro.props;
         style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'recipes' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
       >
         Recipes
+      </a>
+      <a
+        href="/compare"
+        class="pill-btn"
+        aria-current={activePath === 'compare' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'compare' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        Compare
+      </a>
+      <a
+        href="/ai"
+        class="pill-btn"
+        aria-current={activePath === 'ai' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'ai' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        Free AI
+      </a>
+      <a
+        href="/2027"
+        class="pill-btn"
+        aria-current={activePath === 'y2027' ? 'page' : undefined}
+        style={`height:30px;padding:0 11px;font-size:0.77rem;text-decoration:none;box-shadow:none;${activePath === 'y2027' ? 'border-color:var(--border-strong);background:var(--accent-soft);' : 'border-color:transparent;background:transparent;'}`}
+      >
+        2027
       </a>
       <a
         href="/features"

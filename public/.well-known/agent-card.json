@@ -1,12 +1,12 @@
 {
   "name": "newyear.date",
-  "description": "100% free, zero-upload browser-local workspace with 609+ file utilities, Vibe Workflows, and Offline Hybrid RAG.",
+  "description": "100% free, zero-upload browser-local studio replacing Canva, iLovePDF, CapCut, Word Web & ChatPDF with 609+ file utilities and in-browser Qwen 2.5 & Llama 3.2 WebGPU RAG.",
   "url": "https://newyear.date",
   "provider": {
     "organization": "VMS Productions",
     "url": "https://newyear.date/about"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
@@ -15,14 +15,19 @@
   },
   "endpoints": {
     "studio": "https://newyear.date/studio",
+    "compare": "https://newyear.date/compare",
+    "ai": "https://newyear.date/ai",
+    "hub2027": "https://newyear.date/2027",
     "llmsTxt": "https://newyear.date/llms.txt",
+    "llmsFullTxt": "https://newyear.date/llms-full.txt",
     "sitemap": "https://newyear.date/sitemap-index.xml"
   },
   "skills": [
-    { "id": "pdf-utilities", "name": "Local PDF Merge, Split, Redact, Compress & Tesseract OCR" },
-    { "id": "image-studio", "name": "HEIC/AVIF/WebP Conversion, EXIF Scrub & WebGPU RMBG Cutout" },
-    { "id": "data-sql", "name": "DuckDB-WASM 100MB+ CSV/Parquet & Natural-Language SQL" },
-    { "id": "media-wasm", "name": "FFmpeg.wasm Video Clipping & Whisper Auto-Subtitles" },
-    { "id": "offline-rag", "name": "MiniSearch + IndexedDB Vector Hybrid RAG & WebGPU Chat" }
+    { "id": "pdf-studio", "name": "Visual PDF Sign, Edit, Merge, Split, Redact, Compress & Tesseract OCR" },
+    { "id": "canva-photoquill-studio", "name": "Canva-Style Mockups, Text Layers, 12+ PhotoQuill Shaders & WebGPU RMBG Cutout" },
+    { "id": "media-timeline", "name": "Audio Waveform Trim, PCM16 WAV Synth, FFmpeg.wasm & Whisper Auto-Subtitles" },
+    { "id": "word-invoice-studio", "name": "Document Formatting, ATS Resume Audit, Line Diff & Invoice PDF Builder" },
+    { "id": "data-sql", "name": "Spreadsheet Charts, DuckDB-WASM 100MB+ CSV/Parquet & Natural-Language SQL" },
+    { "id": "offline-rag", "name": "MiniSearch + IndexedDB Vector Hybrid RAG & WebGPU Qwen 2.5 / Llama 3.2" }
   ]
 }

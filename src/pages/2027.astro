@@ -1,0 +1,139 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+
+const y2027Links = [
+  { href: '/tools/date-difference-calculator', title: 'Date Difference Calculator', sub: 'Count exact days, weeks & months between any dates in 2026–2027' },
+  { href: '/tools/working-days-calculator', title: '2027 Working Days Planner', sub: 'Calculate business days excluding weekends cleanly for 2027 sprints' },
+  { href: '/tools/timezone-converter', title: 'Global New Year Timezone Converter', sub: 'Coordinate launches & New Year midnight across UTC, IST, EST & PST' },
+  { href: '/tools/instagram-post-image', title: 'New Year 2027 Card & Post Maker', sub: 'Design 2027 greeting cards, gradients & framed graphics free vs Canva' },
+  { href: '/tools/invoice-generator', title: '2027 Invoice & Billing PDF Studio', sub: 'Create TAX-ready 2027 invoices locally with zero watermark' },
+  { href: '/tools/countdown-timer', title: 'New Year 2027 Live Countdown', sub: 'Run clean browser focus timers & event countdowns offline' },
+];
+
+const jsonLd2027 = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'New Year 2027 Date Hub, Countdown & Free Local Browser Tools | newyear.date',
+    url: `${PRIMARY_ORIGIN}/2027`,
+    description: 'Plan New Year 2027 with live date calculators, working-day counters, 2027 greeting card design studio, and 609+ free offline tools on newyear.date.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'What day of the week is January 1, 2027?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'January 1, 2027 falls on a Friday (ISO Week 53 of 2026 transitions into 2027; 2027 is a 365-day standard non-leap year). You can compute 2027 dates, working days, and timezones free inside newyear.date.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Why is newyear.date built for fresh starts in 2027?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Start every file fresh in 2027 without subscriptions: newyear.date gives creators, students, and businesses 609 free browser-local PDF, Canva-style Photo Design, Media, Document, Spreadsheet, and WebGPU AI tools with zero uploads.',
+        },
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      { '@type': 'ListItem', position: 2, name: 'New Year 2027 Date & Tools Hub', item: `${PRIMARY_ORIGIN}/2027` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="New Year 2027 Date Tools, Live Countdown & Free Browser Studio | newyear.date"
+  description="New Year 2027 date calculator, live countdown to January 1 2027 (Friday), working days planner, 2027 card maker & 609+ free zero-upload AI tools on newyear.date."
+  keywords="new year 2027, new year date 2027, days until 2027, January 1 2027 day of week, free 2027 date tools, free tools 2027, local AI workspace 2027, newyear.date"
+  jsonLd={jsonLd2027}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="y2027" />
+
+    <main id="main-content" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;">
+      <section class="landing-hero" style="padding:32px 28px;gap:12px;">
+        <span class="format-chip" style="color:var(--hint);border-color:var(--hint-soft);">
+          New Year 2027 · Date &amp; Fresh-Start Workspace
+        </span>
+        <h1 style="margin:0;font-size:clamp(1.75rem,3.6vw,2.6rem);font-weight:800;letter-spacing:-0.03em;max-width:860px;">
+          New Year 2027 Date Hub —{' '}
+          <span class="cursive-accent">start every file fresh.</span>
+        </h1>
+        <p style="margin:0;max-width:720px;color:var(--text-secondary);font-size:0.95rem;line-height:1.6;">
+          <strong>2027 Quick Fact:</strong> <strong>January 1, 2027</strong> falls on a <strong>Friday</strong> (365-day year). Use <strong>newyear.date</strong> for instant 2027 date math, working-days schedules, New Year 2027 social graphics, PDF planners, and free in-browser Qwen 2.5 / Llama AI — across {TOOLS_MANIFEST.length}+ zero-upload tools.
+        </p>
+
+        <!-- Live Clock & New Year 2027 Metric Bar -->
+        <div
+          style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;width:min(760px,100%);margin-top:6px;"
+          aria-live="polite"
+        >
+          <div class="spatial-bento-card" style="padding:14px;align-items:center;text-align:center;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;">Target Date</span>
+            <strong class="mono" style="font-size:1.05rem;color:var(--hint);">Jan 1, 2027 (Fri)</strong>
+          </div>
+          <div class="spatial-bento-card" style="padding:14px;align-items:center;text-align:center;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;">Time Until 2027</span>
+            <strong id="ny-2027-countdown" class="mono" style="font-size:1.05rem;">Calculating...</strong>
+          </div>
+          <div class="spatial-bento-card" style="padding:14px;align-items:center;text-align:center;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;">2027 Year Length</span>
+            <strong class="mono" style="font-size:1.05rem;">365 Days · 52 Wks</strong>
+          </div>
+        </div>
+
+        <script is:inline>
+          (function () {
+            var el = document.getElementById('ny-2027-countdown');
+            if (!el) return;
+            var target = new Date('2027-01-01T00:00:00').getTime();
+            var update = function () {
+              var diff = target - Date.now();
+              if (diff <= 0) {
+                el.textContent = '2027 Live Now!';
+                return;
+              }
+              var d = Math.floor(diff / 86400000);
+              var h = Math.floor((diff % 86400000) / 3600000);
+              var m = Math.floor((diff % 3600000) / 60000);
+              var s = Math.floor((diff % 60000) / 1000);
+              el.textContent = d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
+            };
+            update();
+            setInterval(update, 1000);
+          })();
+        </script>
+      </section>
+
+      <section style="width:min(1120px,100%);display:flex;flex-direction:column;gap:12px;">
+        <h2 style="margin:0;font-size:1.15rem;font-weight:700;">
+          Essential New Year 2027 Date, Design &amp; Productivity Tools
+        </h2>
+        <div class="spatial-bento-grid">
+          {y2027Links.map((item) => (
+            <a href={item.href} class="spatial-bento-card" style="padding:16px 18px;gap:6px;">
+              <strong style="font-size:0.95rem;">{item.title} →</strong>
+              <p style="margin:0;font-size:0.8rem;color:var(--text-secondary);">{item.sub}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

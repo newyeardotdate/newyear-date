@@ -1,0 +1,222 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+import { TOOLS_MANIFEST } from '@/registry/tools.manifest';
+
+const comparisonRows = [
+  {
+    need: 'Design, Social Posts & Mockups',
+    competitors: 'Canva Free / Canva Pro',
+    competitorLimit: '$15/mo for Pro exports, background cutouts, brand kits & login wall',
+    newyearAdvantage: 'Photo & Canvas Studio + WebGPU cutouts, macOS/Phone frames, presets & ICO/PNG/PDF export at $0',
+    href: '/tools/photo-editor',
+  },
+  {
+    need: 'Photo Filters & Effects',
+    competitors: 'PhotoQuill / Photopea / Remove.bg',
+    competitorLimit: 'Ad-supported canvases or strict credit caps on full-resolution cutouts',
+    newyearAdvantage: '12+ real-time pixel shaders (Sharpen, Emboss, Duotone, Halftone, Film Grain, Brush) + WebGPU RMBG',
+    href: '/tools/image-filters',
+  },
+  {
+    need: 'PDF Sign, Edit, Merge & Compress',
+    competitors: 'iLovePDF / Smallpdf / Adobe Online',
+    competitorLimit: '2 tasks/day caps, cloud file uploads & paid e-signature subscriptions',
+    newyearAdvantage: 'Visual PDF Studio (sign, type, redact, annotate, reorder, compress <200KB, OCR) locally in browser RAM',
+    href: '/tools/pdf-sign',
+  },
+  {
+    need: 'Video, Audio Trim & Tone Synth',
+    competitors: 'CapCut Web / VEED / Clideo',
+    competitorLimit: 'Exports carry watermarks or upload gigabytes of media to cloud queues',
+    newyearAdvantage: 'Media Timeline Studio: waveforms, trim, speed/fade, PCM16 .wav synth, Whisper captions & FFmpeg.wasm',
+    href: '/tools/audio-trim',
+  },
+  {
+    need: 'Word Docs, ATS & Invoice PDFs',
+    competitors: 'MS Word Web / Invoice Generators',
+    competitorLimit: 'Account sign-in required; invoice PDFs gated behind SaaS tiers',
+    newyearAdvantage: 'Word-style formatting ribbon, ATS resume score, diff view & multi-row PDF invoice builder free forever',
+    href: '/tools/invoice-generator',
+  },
+  {
+    need: 'CSV Charts, Parquet SQL & Archives',
+    competitors: 'Excel Web / Online CSV Tools',
+    competitorLimit: 'Row limits, sluggish cloud uploads & privacy exposure on financial sheets',
+    newyearAdvantage: 'Interactive filterable grid, summary statistics, DuckDB-WASM 100MB+ SQL & local ZIP packaging',
+    href: '/tools/csv-chart',
+  },
+  {
+    need: 'AI Chat, Local LLMs & RAG',
+    competitors: 'ChatPDF / Ollama / LM Studio / ChatGPT Plus',
+    competitorLimit: '$20/mo subscriptions, API bills, desktop installs or third-party data retention',
+    newyearAdvantage: 'In-browser WebGPU Qwen 2.5 & Llama 3.2 + IndexedDB Hybrid RAG directly in Chrome/Edge with $0 API cost',
+    href: '/ai',
+  },
+];
+
+const compareJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Free Alternative to Canva, iLovePDF, CapCut, Remove.bg & ChatPDF | Compare newyear.date',
+    url: `${PRIMARY_ORIGIN}/compare`,
+    description: `Side-by-side comparison sheet showing how newyear.date delivers ${TOOLS_MANIFEST.length} free browser-local tools and in-browser Qwen 2.5 / Llama 3.2 AI with 0 bytes uploaded.`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'Is newyear.date a good free alternative to Canva for quick graphics and photo edits?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Inside newyear.date Photo & Canvas Studio you can pick Instagram, YouTube, OG Social, or Portrait presets, apply macOS/Phone mockups, drag text layers, run 12+ PhotoQuill pixel shaders (Duotone, Halftone, Sharpen, Film Grain), draw freehand, cut out backgrounds on WebGPU, and export PNG, JPG, WebP, ICO, or PDF free with zero login or watermarks.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'What makes newyear.date better than iLovePDF, Smallpdf, and cloud converters?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Traditional cloud converters upload your private files to third-party servers and meter daily usage. newyear.date executes all 609 tools—including PDF signing, merging, redaction, compression, Tesseract OCR, and DuckDB SQL—strictly inside local browser RAM and Web Workers with 0.00 Bytes uploaded.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'What can I build with newyear.date OpenStudio?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'You can compose multi-step zero-login pipelines (such as stripping iPhone GPS EXIF tags, converting HEIC to JPG, shrinking images, and packaging ZIP archives), sign and assemble legal PDF packets, generate client invoices, chart CSV reports, edit audio waveforms, and query dropped files using WebGPU Qwen 2.5 and Llama 3.2 RAG.',
+        },
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      { '@type': 'ListItem', position: 2, name: 'Comparison Sheets & Alternatives', item: `${PRIMARY_ORIGIN}/compare` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Free Alternative to Canva, iLovePDF, CapCut & ChatPDF | Compare newyear.date (2027)"
+  description={`Complete comparison sheet: replace Canva Pro, iLovePDF, Smallpdf, CapCut, Remove.bg, Word Web & ChatPDF with ${TOOLS_MANIFEST.length}+ zero-upload browser tools + free WebGPU Qwen 2.5 & Llama AI.`}
+  keywords="free alternative to Canva, Canva alternative free no signup, free alternative to iLovePDF Smallpdf, free CapCut alternative online, PhotoQuill alternative, free Qwen 2.5 Llama browser AI, newyear.date comparison sheet, 2027 free local tools"
+  jsonLd={compareJsonLd}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="compare" />
+
+    <main id="main-content" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;">
+      <section class="landing-hero" style="padding:32px 28px;gap:12px;">
+        <span class="format-chip" style="color:var(--hint);border-color:var(--hint-soft);">
+          Verified Side-by-Side Comparison · {TOOLS_MANIFEST.length} Free Tools
+        </span>
+        <h1 style="margin:0;font-size:clamp(1.75rem,3.6vw,2.55rem);font-weight:800;letter-spacing:-0.03em;max-width:860px;">
+          Free Alternative to Canva, iLovePDF, CapCut &amp; Cloud AI —{' '}
+          <span class="cursive-accent">all in one private browser tab.</span>
+        </h1>
+        <p style="margin:0;max-width:740px;color:var(--text-secondary);font-size:0.95rem;line-height:1.6;">
+          <strong>Answer-first summary:</strong> <strong>newyear.date</strong> replaces metered cloud subscriptions with six interactive local studios (PDF Visual, Canva-style Photo &amp; Canvas, Media Timeline, Word &amp; Invoices, Spreadsheets &amp; DuckDB SQL, Calc &amp; Dev) plus free in-browser <strong>Qwen 2.5</strong> and <strong>Llama 3.2</strong> AI — zero accounts, zero watermarks, and verifiable <strong>0.00 Bytes uploaded</strong>.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+          <a href="/studio" class="pill-btn-primary" style="text-decoration:none;height:40px;padding:0 20px;">
+            Launch OpenStudio Free →
+          </a>
+          <a href="/ai" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Try Free Qwen 2.5 &amp; Llama AI
+          </a>
+          <a href="/2027" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Explore 2027 Toolkit
+          </a>
+        </div>
+      </section>
+
+      <!-- Full Structured Comparison Sheet -->
+      <section style="width:min(1120px,100%);padding:22px;border-radius:22px;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;font-size:1.22rem;font-weight:700;">
+            2026–2027 Platform Comparison Sheet
+          </h2>
+          <span class="sunshine-pill">100% Free · $0 Forever · 0 Uploads</span>
+        </div>
+
+        <div class="csv-table-wrap">
+          <table class="csv-table" aria-label="newyear.date comparison against Canva, PDF, media, word, data, and AI competitors">
+            <thead>
+              <tr>
+                <th>Workflow Category</th>
+                <th>Traditional Platforms</th>
+                <th>Typical Cloud Bottleneck</th>
+                <th>newyear.date Local OpenStudio</th>
+                <th>Try Live</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparisonRows.map((row) => (
+                <tr>
+                  <td><strong>{row.need}</strong></td>
+                  <td>{row.competitors}</td>
+                  <td>{row.competitorLimit}</td>
+                  <td>{row.newyearAdvantage}</td>
+                  <td>
+                    <a href={row.href} class="pill-btn-primary" style="height:28px;font-size:0.72rem;padding:0 10px;text-decoration:none;">
+                      Open →
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Why We Are Good / Specialization + What You Can Build + Future -->
+      <section class="spatial-bento-grid is-2col">
+        <article class="spatial-bento-card">
+          <span class="sunshine-pill" style="align-self:flex-start;">Our Specialization</span>
+          <h2 style="margin:0;font-size:1.12rem;font-weight:700;">Why newyear.date Delivers More Without Servers</h2>
+          <p style="margin:0;font-size:0.84rem;color:var(--text-secondary);line-height:1.6;">
+            Most "free" online editors upload your tax returns, contracts, personal photos, and audio clips to rented servers simply to justify paywalls and 2-task daily limits. Our specialization is pure <strong>zero-upload client-side engineering</strong>: WebAssembly codecs, PDF.js + pdf-lib visual editing, HTML5 Canvas pixel shaders, WebAudio DSP, DuckDB-WASM SQL, and WebGPU inference all run directly on the hardware you already own.
+          </p>
+          <ul style="margin:0;padding-left:18px;font-size:0.81rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
+            <li><strong>609 Working Tools:</strong> Every single route connects to an interactive studio or worker, never dead placeholder text.</li>
+            <li><strong>Live Zero-Upload Monitor:</strong> Built-in network auditor verifies 0 outbound upload bytes per session.</li>
+            <li><strong>Instant Offline PWA:</strong> Service Worker caching keeps the workspace fast even on airplanes or restricted networks.</li>
+          </ul>
+        </article>
+
+        <article class="spatial-bento-card">
+          <span class="sunshine-pill" style="align-self:flex-start;">What You Can Build</span>
+          <h2 style="margin:0;font-size:1.12rem;font-weight:700;">Real End-to-End Workflows Inside One Tab</h2>
+          <p style="margin:0;font-size:0.84rem;color:var(--text-secondary);line-height:1.6;">
+            Instead of bouncing between six ad-heavy websites, stitch complete workflows together inside <strong>Vibe Workflow</strong> and share them via stateless links:
+          </p>
+          <ul style="margin:0;padding-left:18px;font-size:0.81rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
+            <li><strong>Creative Brand Kit:</strong> Crop, Duotone-filter, add draggable headlines, mock up inside macOS/Phone frames, and export PNG + favicon <code>.ico</code>.</li>
+            <li><strong>Client Billing &amp; Legal Packets:</strong> Generate itemized PDF invoices, sign contracts visually, redact sensitive clauses, and compress under 200KB.</li>
+            <li><strong>Private AI Knowledge Base:</strong> Drop contracts or CSV exports and search/chat locally with WebGPU <strong>Qwen 2.5</strong> &amp; <strong>Llama 3.2</strong>.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section style="width:min(1120px,100%);padding:22px 24px;border-radius:22px;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:10px;">
+        <span class="format-chip" style="align-self:flex-start;color:var(--hint);">The Future · 2027 &amp; Beyond</span>
+        <h2 style="margin:0;font-size:1.16rem;font-weight:700;">The Future of Tools Like This: The Zero-Upload Browser OS</h2>
+        <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);line-height:1.65;">
+          Heading into <strong>2027</strong>, desktop laptops and mobile phones already ship faster NPUs, multi-core CPUs, and WebGPU shader pipelines than typical shared cloud VMs. The "dumb client" era—uploading private gigabytes for simple PDF merges, background cutouts, or 1B–3B parameter LLM inference—is ending. <strong>newyear.date</strong> represents that transition: software that installs nothing, asks for no account, charges $0, and turns the browser tab itself into your personal AI and creative workstation.
+        </p>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>

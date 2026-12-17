@@ -1,0 +1,188 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import { PRIMARY_ORIGIN } from '@/config/hosts';
+
+const models = [
+  {
+    name: 'Qwen 2.5 0.5B Instruct',
+    tier: 'Lite',
+    quant: 'q4f16_1 (q4f32_1 fallback)',
+    size: '~380 MB cached',
+    ram: '2 GB+',
+    bestFor: 'Instant routing, fast JSON tool planning, laptops & lightweight GPUs',
+  },
+  {
+    name: 'Qwen 2.5 1.5B Instruct',
+    tier: 'Balanced',
+    quant: 'q4f16_1 (q4f32_1 fallback)',
+    size: '~950 MB cached',
+    ram: '4 GB+',
+    bestFor: 'Everyday multi-step workflows, private RAG answers & SQL generation',
+  },
+  {
+    name: 'Qwen 2.5 3B Instruct',
+    tier: 'Pro',
+    quant: 'q4f16_1 (q4f32_1 fallback)',
+    size: '~1.9 GB cached',
+    ram: '8 GB+',
+    bestFor: 'Higher-accuracy reasoning over dropped PDFs, CSVs & complex pipelines',
+  },
+  {
+    name: 'Llama 3.2 1B Instruct',
+    tier: 'Llama',
+    quant: 'q4f16_1 (q4f32_1 fallback)',
+    size: '~720 MB cached',
+    ram: '4 GB+',
+    bestFor: 'Compact Meta Llama reasoning directly inside browser VRAM',
+  },
+  {
+    name: 'Llama 3.2 3B Instruct',
+    tier: 'Llama 3B',
+    quant: 'q4f16_1 (q4f32_1 fallback)',
+    size: '~1.9 GB cached',
+    ram: '8 GB+',
+    bestFor: 'Workstation-class local browser inference without Ollama or LM Studio',
+  },
+];
+
+const aiJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Free In-Browser AI: Qwen 2.5, Llama 3.2 & Offline WebGPU RAG | newyear.date',
+    url: `${PRIMARY_ORIGIN}/ai`,
+    description: 'Run quantized Qwen 2.5 and Llama 3.2 AI models free inside Chrome or Edge via WebGPU with Offline Hybrid RAG (MiniSearch + IndexedDB vectors) and $0 API keys.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'How can I run Qwen 2.5 and Llama 3.2 free in my browser without installing Ollama?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Open newyear.date Studio, click Local AI, open CPU / GPU Rack, and click Verify GPU + load any quantized Qwen 2.5 (0.5B, 1.5B, 3B) or Llama 3.2 (1B, 3B) model directly into browser VRAM via WebGPU. Cached weights stay in local browser storage for offline reuse.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Does NewYear AI send prompts or PDFs to external AI servers?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No. Inference executes on your own GPU via WebGPU (MLC WebLLM) and retrieval executes locally inside IndexedDB and MiniSearch Web Workers. Prompts and dropped documents never touch an external API server.',
+        },
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: PRIMARY_ORIGIN },
+      { '@type': 'ListItem', position: 2, name: 'Free In-Browser AI (Qwen 2.5 & Llama)', item: `${PRIMARY_ORIGIN}/ai` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Free AI in Browser: Qwen 2.5, Llama 3.2 & Offline RAG | newyear.date"
+  description="Access free quantized Qwen 2.5 (0.5B, 1.5B, 3B) and Llama 3.2 (1B, 3B) models directly inside your browser via WebGPU + Offline IndexedDB RAG. No API keys, no Ollama install, $0 forever."
+  keywords="free AI online no login, run Qwen 2.5 in browser free, Llama 3.2 WebGPU browser, free Ollama LM Studio alternative, free ChatPDF RAG alternative, local AI models WebGPU 2027"
+  jsonLd={aiJsonLd}
+>
+  <div class="landing-shell">
+    <SiteNav activePath="ai" />
+
+    <main id="main-content" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;">
+      <section class="landing-hero" style="padding:32px 28px;gap:12px;">
+        <span class="format-chip" style="color:var(--hint);border-color:var(--hint-soft);">
+          WebGPU Quantized Capacitor · Zero API Tokens
+        </span>
+        <h1 style="margin:0;font-size:clamp(1.75rem,3.6vw,2.55rem);font-weight:800;letter-spacing:-0.03em;max-width:860px;">
+          Free Qwen 2.5, Llama 3.2 &amp; Private RAG —{' '}
+          <span class="cursive-accent">running right inside your browser.</span>
+        </h1>
+        <p style="margin:0;max-width:740px;color:var(--text-secondary);font-size:0.95rem;line-height:1.6;">
+          <strong>Direct Answer:</strong> On <strong>newyear.date</strong>, anyone with a WebGPU browser (Chrome, Edge, Brave) can charge open-weights <strong>Qwen 2.5</strong> and <strong>Llama 3.2</strong> models into local GPU memory for free, paired with an offline <strong>MiniSearch + IndexedDB</strong> document RAG engine — zero API fees, zero cloud prompt logging, and zero CLI installs.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+          <a href="/studio#tab=ai" class="pill-btn-primary" style="text-decoration:none;height:40px;padding:0 20px;">
+            Open NewYear AI &amp; GPU Rack →
+          </a>
+          <a href="/architecture" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Inspect A-to-Z Architecture
+          </a>
+          <a href="/compare" class="pill-btn" style="text-decoration:none;height:40px;padding:0 18px;">
+            Compare vs Cloud AI &amp; Ollama
+          </a>
+        </div>
+      </section>
+
+      <section style="width:min(1120px,100%);padding:22px;border-radius:22px;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;font-size:1.2rem;font-weight:700;">
+            In-Browser AI Models Available Free on newyear.date
+          </h2>
+          <span class="sunshine-pill">MLC WebLLM · Automatic FP16/FP32 Precision</span>
+        </div>
+
+        <div class="csv-table-wrap">
+          <table class="csv-table" aria-label="Supported WebGPU LLM models on newyear.date">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Capacitor Tier</th>
+                <th>Quantization</th>
+                <th>Cached Footprint</th>
+                <th>Device RAM</th>
+                <th>Ideal Workload</th>
+              </tr>
+            </thead>
+            <tbody>
+              {models.map((m) => (
+                <tr>
+                  <td><strong>{m.name}</strong></td>
+                  <td>{m.tier}</td>
+                  <td><code>{m.quant}</code></td>
+                  <td>{m.size}</td>
+                  <td>{m.ram}</td>
+                  <td>{m.bestFor}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="spatial-bento-grid">
+        <article class="spatial-bento-card">
+          <span class="sunshine-pill" style="align-self:flex-start;">Step 1 · Retrieval</span>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Offline Hybrid Vector RAG</h2>
+          <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);line-height:1.58;">
+            Combines fast BM25 keyword scoring (MiniSearch across all 609 tools + your dropped PDFs/CSVs) with local <code>all-MiniLM-L6-v2</code> embeddings stored privately in IndexedDB.
+          </p>
+        </article>
+        <article class="spatial-bento-card">
+          <span class="sunshine-pill" style="align-self:flex-start;">Step 2 · Execution</span>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Zod-Validated AI Actions</h2>
+          <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);line-height:1.58;">
+            Instead of hallucinated prose, Qwen 2.5 and Llama 3.2 output strict schema-checked multi-step workflows, SQL analytics plans, or document answers inside OpenStudio.
+          </p>
+        </article>
+        <article class="spatial-bento-card">
+          <span class="sunshine-pill" style="align-self:flex-start;">Step 3 · Zero Cost</span>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:700;">No GPUs? Instant CPU Rack</h2>
+          <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);line-height:1.58;">
+            Older phones or non-WebGPU browsers never hit an error wall: the deterministic CPU Rack still answers tool queries, summarizes tables, and builds Vibe pipelines instantly.
+          </p>
+        </article>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>
