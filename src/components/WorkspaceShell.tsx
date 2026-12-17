@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { decodeVibeShareHash } from '@/ai/vibe-planner';
+import { decodeVibeShareHash, parseDashboardJson } from '@/ai/vibe-planner';
+import { sniffFileMagicBytes } from '@/engines/magic-bytes';
 import { TOOLS_MANIFEST, type CategoryId } from '@/registry/tools.manifest';
 import { resolveHostConfig } from '@/config/hosts';
 import { useWorkspaceStore } from '@/state/workspace.store';
@@ -59,6 +60,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const setProfileRecord = useWorkspaceStore((s) => s.setProfileRecord);
   const recordOutboundTraffic = useWorkspaceStore((s) => s.recordOutboundTraffic);
   const selectTool = useWorkspaceStore((s) => s.selectTool);
+  const goHome = useWorkspaceStore((s) => s.goHome);
+  const addInputItems = useWorkspaceStore((s) => s.addInputItems);
+  const pushToast = useWorkspaceStore((s) => s.pushToast);
   const addPipelineStep = useWorkspaceStore((s) => s.addPipelineStep);
   const setVibeDashboard = useWorkspaceStore((s) => s.setVibeDashboard);
   const hydrateSavedDashboards = useWorkspaceStore((s) => s.hydrateSavedDashboards);
@@ -154,8 +158,49 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     };
   }, [recordOutboundTraffic, setHardware, setProfileRecord]);
 
+  const handleGlobalFilePick = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    if (files.length === 1 && files[0].name.toLowerCase().endsWith('.json') && files[0].size < 512_000) {
+      try {
+        const text = await files[0].text();
+        const imported = parseDashboardJson(text);
+        if (imported) {
+          setVibeDashboard(imported, true);
+          pushToast('Dashboard Loaded', `${imported.title} (${imported.steps.length} steps)`);
+          return;
+        }
+      } catch {
+        // treat as normal JSON file input
+      }
+    }
+    const parsed = await Promise.all(
+      files.map(async (file) => ({
+        id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: file.name,
+        source: 'file' as const,
+        file,
+        sniff: await sniffFileMagicBytes(file),
+        status: 'ready' as const,
+        progress: 0,
+      })),
+    );
+    addInputItems(parsed);
+  };
+
   return (
     <div className="studio-shell">
+      <input
+        id="forge-file-input"
+        type="file"
+        multiple
+        className="sr-only"
+        aria-label="Choose local files"
+        onChange={(e) => {
+          void handleGlobalFilePick(e.target.files);
+          e.target.value = '';
+        }}
+      />
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
@@ -218,8 +263,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           className="mobile-dock-tab"
           aria-current={activeStudioView === 'studio' && activeDrawer === 'none' ? 'page' : undefined}
           onClick={() => {
-            setSelectedIntent(null);
-            setActiveStudioView('studio');
+            goHome();
             setActiveDrawer('none');
           }}
         >

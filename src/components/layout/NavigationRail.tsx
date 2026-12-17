@@ -29,6 +29,7 @@ export const NavigationRail: React.FC = () => {
 
   const setSelectedIntent = useWorkspaceStore((s) => s.setSelectedIntent);
   const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
+  const goHome = useWorkspaceStore((s) => s.goHome);
   const toggleRail = useWorkspaceStore((s) => s.toggleRail);
   const setActiveDrawer = useWorkspaceStore((s) => s.setActiveDrawer);
   const clearWorkspace = useWorkspaceStore((s) => s.clearWorkspace);
@@ -46,10 +47,7 @@ export const NavigationRail: React.FC = () => {
           className="rail-item"
           aria-current={activeStudioView === 'studio' ? 'page' : undefined}
           title="Home"
-          onClick={() => {
-            setSelectedIntent(null);
-            setActiveStudioView('studio');
-          }}
+          onClick={goHome}
         >
           <StudioHomeIcon size={18} />
           <span className="rail-label">Home</span>

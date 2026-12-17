@@ -28,6 +28,7 @@ export const ToolsCatalogView: React.FC = () => {
   const setSelectedIntent = useWorkspaceStore((s) => s.setSelectedIntent);
   const setActiveSubGroup = useWorkspaceStore((s) => s.setActiveSubGroup);
   const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
+  const goHome = useWorkspaceStore((s) => s.goHome);
   const selectTool = useWorkspaceStore((s) => s.selectTool);
   const toggleFavorite = useWorkspaceStore((s) => s.toggleFavorite);
   const toggleToolInFolder = useWorkspaceStore((s) => s.toggleToolInFolder);
@@ -97,10 +98,7 @@ export const ToolsCatalogView: React.FC = () => {
             type="button"
             className="icon-circle-btn"
             aria-label="Back to Start Screen"
-            onClick={() => {
-              setSelectedIntent(null);
-              setActiveStudioView('studio');
-            }}
+            onClick={goHome}
           >
             <ArrowLeftNavIcon size={16} />
           </button>

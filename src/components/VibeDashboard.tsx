@@ -52,7 +52,7 @@ export const VibeDashboard: React.FC = () => {
   const plan = useWorkspaceStore((s) => s.activeVibeDashboard);
   const setVibeDashboard = useWorkspaceStore((s) => s.setVibeDashboard);
   const saveCurrentVibeDashboard = useWorkspaceStore((s) => s.saveCurrentVibeDashboard);
-  const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
+  const goHome = useWorkspaceStore((s) => s.goHome);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
   const announce = useWorkspaceStore((s) => s.announce);
   const awardVerifiedCompletion = useWorkspaceStore((s) => s.awardVerifiedCompletion);
@@ -296,7 +296,7 @@ export const VibeDashboard: React.FC = () => {
                 Vibe Workflow
               </h1>
             </div>
-            <button type="button" className="pill-btn" onClick={() => setActiveStudioView('studio')}>
+            <button type="button" className="pill-btn" onClick={goHome}>
               Back to Studio
             </button>
           </div>
@@ -438,7 +438,7 @@ export const VibeDashboard: React.FC = () => {
             type="button"
             className="pill-btn"
             style={{ height: 32, fontSize: '0.77rem' }}
-            onClick={() => setActiveStudioView('studio')}
+            onClick={goHome}
           >
             Back to Studio
           </button>

@@ -193,6 +193,7 @@ interface WorkspaceState {
   selectedIntent: CategoryId | null;
   activeSubGroup: ToolSubGroup | 'all';
   selectedToolId: string | null;
+  didLeaveInitialTool: boolean;
   toolParams: Record<string, string | number | boolean>;
   prefillInputText: string | null;
   pipelineSteps: PipelineStepItem[];
@@ -238,6 +239,7 @@ interface WorkspaceState {
   }) => Promise<void>;
   addInputItems: (newItems: WorkspaceInputItem[]) => void;
   clearWorkspace: () => void;
+  goHome: () => void;
   removeItem: (id: string) => void;
   setSelectedIntent: (intent: CategoryId | null) => void;
   setActiveSubGroup: (subGroup: ToolSubGroup | 'all') => void;
@@ -278,6 +280,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   selectedIntent: null,
   activeSubGroup: 'all',
   selectedToolId: null,
+  didLeaveInitialTool: false,
   toolParams: {},
   prefillInputText: null,
   pipelineSteps: [],
@@ -451,8 +454,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({
       items: [],
       selectedToolId: null,
+      didLeaveInitialTool: true,
       toolParams: {},
       announcement: 'Workspace cleared.',
+    });
+  },
+
+  goHome: () => {
+    for (const item of get().items) {
+      if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+    }
+    set({
+      items: [],
+      selectedToolId: null,
+      didLeaveInitialTool: true,
+      toolParams: {},
+      prefillInputText: null,
+      selectedIntent: null,
+      activeSubGroup: 'all',
+      activeStudioView: 'studio',
+      announcement: 'Returned to Studio Home.',
     });
   },
 
@@ -517,12 +538,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       nextRecent = [toolId, ...nextRecent.filter((id) => id !== toolId)].slice(0, 24);
       writeStoredIds('forge_recent', nextRecent);
     }
-    set({
+    set((state) => ({
       selectedToolId: toolId,
+      didLeaveInitialTool: toolId === null ? true : state.didLeaveInitialTool,
       activeStudioView: 'studio',
       recentToolIds: nextRecent,
       toolParams: defaultParams ? { ...defaultParams } : { ...(fallbackParams ?? {}) },
-    });
+    }));
   },
 
   setPrefillInputText: (prefillInputText) => set({ prefillInputText }),

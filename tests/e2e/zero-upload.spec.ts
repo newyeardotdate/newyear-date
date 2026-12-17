@@ -135,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v10');
+    expect(swText).toContain('newyear-shell-v11');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
@@ -255,5 +255,50 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
     await page.goto('/2027', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#ny-2027-countdown')).toContainText(/2027|d /i);
+  });
+
+  test('verifies ALL 6 Studio Launchers (incl Media Timeline), Home navigation return & every OpenStudio rail/header button', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/studio', { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.setItem('newyear_studio_tour_v1', 'done'));
+    await page.reload({ waitUntil: 'networkidle' });
+
+    const studioLaunchers = [
+      { card: 'PDF Visual Studio', expectHeading: /Sign PDF/i },
+      { card: 'Photo & Canvas', expectHeading: /Photo Editor/i },
+      { card: 'Media Timeline', expectHeading: /Audio Trimmer/i },
+      { card: 'Docs & Invoices', expectHeading: /Invoice Generator/i },
+      { card: 'Sheets & Charts', expectHeading: /CSV Charts/i },
+      { card: 'Calc & Dev Studio', expectHeading: /JSON Formatter/i },
+    ];
+
+    for (const s of studioLaunchers) {
+      await page.locator('.studio-launcher-grid .studio-launcher-card', { hasText: s.card }).click();
+      await expect(page.locator('[aria-label="Active Tool Workspace"]')).toContainText(s.expectHeading, { timeout: 10000 });
+      // Hit left-rail Home button to verify reliable return to Studio Home
+      await page.locator('.studio-rail .rail-item', { hasText: 'Home' }).click();
+      await expect(page.getByRole('heading', { name: /What will you create today\?/i })).toBeVisible({ timeout: 5000 });
+    }
+
+    // Verify Media Timeline opens Timeline & Audio Editor tab directly
+    await page.getByRole('button', { name: /Media Timeline/i }).click();
+    await expect(page.getByRole('tab', { name: /Timeline & Audio Editor/i })).toBeVisible({ timeout: 10000 });
+    // Verify in-card Home button works too
+    await page.locator('[aria-label="Active Tool Workspace"]').getByRole('button', { name: /^Home$/i }).click();
+    await expect(page.getByRole('heading', { name: /What will you create today\?/i })).toBeVisible();
+
+    // Verify global #forge-file-input stays mounted inside Studios, Projects & Vibe AI
+    for (const railLabel of ['Studios', 'Projects', 'Vibe AI']) {
+      await page.locator('.studio-rail .rail-item', { hasText: railLabel }).click();
+      await expect(page.locator('#forge-file-input')).toHaveCount(1);
+    }
+
+    // Verify Mobile Dock Home returns from an open tool back to Studio Home
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/studio', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Media Timeline/i }).click();
+    await expect(page.getByRole('tab', { name: /Timeline & Audio Editor/i })).toBeVisible({ timeout: 10000 });
+    await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Home' }).click();
+    await expect(page.getByRole('heading', { name: /What will you create today\?/i })).toBeVisible();
   });
 });

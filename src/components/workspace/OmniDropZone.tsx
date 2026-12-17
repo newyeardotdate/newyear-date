@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftNavIcon,
   ArrowRightNavIcon,
   BookmarkStarIcon,
   CatalogGridIcon,
@@ -61,7 +62,7 @@ const STUDIO_LAUNCHERS: {
     title: 'Media Timeline',
     subtitle: 'Waveform trim, synth WAV, TTS & recorder',
     category: 'media',
-    toolId: 'audio-trim',
+    toolId: 'audio-trimmer',
     badge: '49 tools',
   },
   {
@@ -151,7 +152,6 @@ function formatBytes(bytes: number): string {
 }
 
 export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialToolId }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showTuneSettings, setShowTuneSettings] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -173,6 +173,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
   const folders = useWorkspaceStore((s) => s.folders);
   const activeFolderId = useWorkspaceStore((s) => s.activeFolderId);
   const selectedToolId = useWorkspaceStore((s) => s.selectedToolId);
+  const didLeaveInitialTool = useWorkspaceStore((s) => s.didLeaveInitialTool);
   const toolParams = useWorkspaceStore((s) => s.toolParams);
   const favoriteIds = useWorkspaceStore((s) => s.favoriteIds);
   const dashboardPrefs = useWorkspaceStore((s) => s.dashboardPrefs);
@@ -180,6 +181,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
   const addInputItems = useWorkspaceStore((s) => s.addInputItems);
   const removeItem = useWorkspaceStore((s) => s.removeItem);
   const clearWorkspace = useWorkspaceStore((s) => s.clearWorkspace);
+  const goHome = useWorkspaceStore((s) => s.goHome);
   const setSelectedIntent = useWorkspaceStore((s) => s.setSelectedIntent);
   const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
   const setActiveDrawer = useWorkspaceStore((s) => s.setActiveDrawer);
@@ -340,12 +342,13 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
   const contextualTools = primaryItem ? getToolsForDetectedKind(primaryItem.sniff.kind) : [];
   const sawToolSelectionRef = useRef(false);
   if (selectedToolId) sawToolSelectionRef.current = true;
-  const effectiveToolId = selectedToolId ?? (!sawToolSelectionRef.current ? initialToolId ?? null : null);
+  const effectiveToolId = selectedToolId ?? (!didLeaveInitialTool && !sawToolSelectionRef.current ? initialToolId ?? null : null);
   const activeTool = effectiveToolId ? getToolById(effectiveToolId) : contextualTools[0];
   const isFavorite = activeTool ? favoriteIds.includes(activeTool.id) : false;
   const activeFolder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
   const isInFolder = activeTool && activeFolder ? activeFolder.toolIds.includes(activeTool.id) : false;
   const activePack = STARTER_PACKS.find((p) => p.id === openPackId) ?? null;
+  const triggerFilePicker = () => document.getElementById('forge-file-input')?.click();
 
   return (
     <div
@@ -359,18 +362,6 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
       }}
       data-dragging={isDragging ? 'true' : 'false'}
     >
-      <input
-        id="forge-file-input"
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="sr-only"
-        aria-label="Choose local files"
-        onChange={(e) => {
-          if (e.target.files) void processFiles(e.target.files);
-          e.target.value = '';
-        }}
-      />
 
       {items.length === 0 && !activeTool ? (
         <>
@@ -623,7 +614,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                       <button
                         type="button"
                         className="pill-btn-primary"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={triggerFilePicker}
                       >
                         <UploadTrayIcon size={16} />
                         Drop or Choose File
@@ -931,6 +922,15 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ height: 30, fontSize: '0.75rem' }}
+                onClick={goHome}
+              >
+                <ArrowLeftNavIcon size={13} />
+                <span>Home</span>
+              </button>
               {activeTool && (
                 <button
                   type="button"
@@ -976,7 +976,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                 type="button"
                 className="pill-btn"
                 style={{ height: 30, fontSize: '0.74rem' }}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={triggerFilePicker}
               >
                 <PlusAddIcon size={13} /> {items.length > 0 ? 'Add File' : 'Choose File'}
               </button>

@@ -19,6 +19,7 @@ export const FolderManagerView: React.FC = () => {
   const toggleToolInFolder = useWorkspaceStore((s) => s.toggleToolInFolder);
   const selectTool = useWorkspaceStore((s) => s.selectTool);
   const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
+  const goHome = useWorkspaceStore((s) => s.goHome);
 
   const [newName, setNewName] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -63,7 +64,7 @@ export const FolderManagerView: React.FC = () => {
             type="button"
             className="icon-circle-btn"
             aria-label="Back to Start Screen"
-            onClick={() => setActiveStudioView('studio')}
+            onClick={goHome}
           >
             <ArrowLeftNavIcon size={16} />
           </button>
