@@ -331,7 +331,16 @@ export const VibeDashboard: React.FC = () => {
                 key={ex}
                 type="button"
                 className="pill-btn"
-                style={{ height: 28, fontSize: '0.73rem' }}
+                style={{
+                  height: 'auto',
+                  minHeight: 30,
+                  fontSize: '0.73rem',
+                  whiteSpace: 'normal',
+                  textAlign: 'left',
+                  padding: '5px 11px',
+                  lineHeight: 1.35,
+                  maxWidth: '100%',
+                }}
                 onClick={() => void handleGenerateFromPrompt(ex)}
               >
                 {ex}

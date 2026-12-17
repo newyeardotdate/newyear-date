@@ -237,7 +237,7 @@ const topPicks = [
           Full capabilities &amp; architecture →
         </a>
       </div>
-      <div class="spatial-bento-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
+      <div class="spatial-bento-grid is-2col">
         {PLATFORM_FEATURES.map((feat) => (
           <a href={feat.href} class="spatial-bento-card" style="text-decoration:none;">
             <div class="sunshine-pill" style="align-self:flex-start;">{feat.badge}</div>
@@ -360,7 +360,7 @@ const topPicks = [
           {FREE_ASSET_OFFER.subtitle}
         </p>
       </div>
-      <div class="spatial-bento-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
+      <div class="spatial-bento-grid is-2col">
         {FREE_ASSET_OFFER.assets.map((asset) => (
           <a href={asset.ctaHref} class="spatial-bento-card" style="padding:16px 18px;gap:6px;background:var(--bg-elevated);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">

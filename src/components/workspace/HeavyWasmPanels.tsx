@@ -626,7 +626,7 @@ export const DuckDbStudioPanel: React.FC<HeavyPanelProps> = ({
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {chartData.bars.map((b) => (
-              <div key={b.label} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 60px', alignItems: 'center', gap: 8, fontSize: '0.72rem' }}>
+              <div key={b.label} style={{ display: 'grid', gridTemplateColumns: 'minmax(72px, 110px) 1fr minmax(42px, 56px)', alignItems: 'center', gap: 8, fontSize: '0.72rem' }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.label}</span>
                 <div style={{ height: 10, borderRadius: 99, background: 'var(--border-subtle)', overflow: 'hidden' }}>
                   <div style={{ width: `${Math.max(4, (Math.abs(b.value) / chartData.maxVal) * 100)}%`, height: '100%', background: 'var(--accent)' }} />

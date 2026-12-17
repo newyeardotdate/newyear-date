@@ -246,4 +246,19 @@
   .hero-exclusive-grid {
     grid-template-columns: 1fr;
   }
+
+  .vibe-prompt-form {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+
+  .vibe-prompt-input {
+    min-width: 180px;
+    padding: 4px 2px;
+  }
+
+  .vibe-prompt-form button[type='submit'] {
+    width: 100%;
+    justify-content: center;
+  }
 }

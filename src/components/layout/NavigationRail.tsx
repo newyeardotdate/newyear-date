@@ -5,11 +5,13 @@ import {
   CategoryGlyph,
   CloseCrossIcon,
   FolderDrawerIcon,
+  GuideCompassIcon,
   HistoryClockIcon,
   PipelineBridgeIcon,
   RailCollapseIcon,
   StudioHomeIcon,
   VibeFlowIcon,
+  VaultSealIcon,
   TrashBinIcon,
 } from '@/components/icons/AtelierIcons';
 import { HUMAN_INTENT_PILLS, TOOLS_MANIFEST } from '@/registry/tools.manifest';
@@ -37,7 +39,7 @@ export const NavigationRail: React.FC = () => {
       className={`studio-rail ${railExpanded ? 'is-expanded' : ''}`}
       aria-label="Main navigation"
     >
-      <div className="rail-group" style={{ minHeight: 0, overflowY: 'auto' }}>
+      <div className="rail-group rail-group-main">
         <button
           type="button"
           className="rail-item"
@@ -107,6 +109,28 @@ export const NavigationRail: React.FC = () => {
         >
           <PipelineBridgeIcon size={18} />
           <span className="rail-label">Multi-Step</span>
+        </button>
+
+        <button
+          type="button"
+          className="rail-item rail-mobile-only"
+          aria-pressed={activeDrawer === 'ai'}
+          title="Ask NewYear AI & GPU Rack"
+          onClick={() => setActiveDrawer('ai')}
+        >
+          <GuideCompassIcon size={18} />
+          <span className="rail-label">NewYear AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="rail-item rail-mobile-only"
+          aria-pressed={activeDrawer === 'rewards'}
+          title="Privacy & Progress Vault"
+          onClick={() => setActiveDrawer('rewards')}
+        >
+          <VaultSealIcon size={18} />
+          <span className="rail-label">Vault</span>
         </button>
 
         <button

@@ -55,6 +55,19 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
     await expect(page.locator('.studio-rail .rail-label', { hasText: 'All Tools' })).toBeVisible();
     await expect(page.locator('.studio-rail .rail-label', { hasText: 'Vibe Flow' })).toBeVisible();
+
+    const mobileAiTab = page.locator('.studio-rail .rail-label', { hasText: 'NewYear AI' });
+    await mobileAiTab.scrollIntoViewIfNeeded();
+    await mobileAiTab.click();
+    await expect(page.getByRole('button', { name: /CPU \/ GPU Rack/i })).toBeVisible();
+    await page.locator('.mobile-drawer-backdrop').click({ position: { x: 195, y: 30 } });
+
+    const mobileVibeTab = page.locator('.studio-rail .rail-label', { hasText: 'Vibe Flow' });
+    await mobileVibeTab.scrollIntoViewIfNeeded();
+    await mobileVibeTab.click();
+    await expect(page.getByRole('heading', { name: /Vibe Workflow/i })).toBeVisible();
+    const vibeWidthOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(vibeWidthOk).toBe(true);
   });
 
   test('verifies SEO JSON-LD, OpenGraph, canonical tags, and internal link mesh', async ({ page }) => {

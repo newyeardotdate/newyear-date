@@ -485,7 +485,13 @@ export const StudioRightPanel: React.FC = () => {
   };
 
   return (
-    <aside className="studio-right-panel" aria-label="Offline AI & Workflow Panel">
+    <>
+      <div
+        className="mobile-drawer-backdrop"
+        aria-hidden="true"
+        onClick={() => setActiveDrawer('none')}
+      />
+      <aside className="studio-right-panel" aria-label="Offline AI & Workflow Panel">
       <div className="panel-header">
         <div className="panel-seg-tabs" role="tablist" aria-label="Panel tabs">
           <button
@@ -1297,7 +1303,7 @@ export const StudioRightPanel: React.FC = () => {
                 <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Badges ({profile.unlockedBadges.length}/{BADGE_CATALOG.length})
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(56px, 1fr))', gap: 6 }}>
                   {BADGE_CATALOG.map((b) => {
                     const unlocked = profile.unlockedBadges.includes(b.id);
                     return (
@@ -1543,6 +1549,7 @@ export const StudioRightPanel: React.FC = () => {
           </div>
         </form>
       )}
-    </aside>
+      </aside>
+    </>
   );
 };

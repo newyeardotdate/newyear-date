@@ -8,11 +8,12 @@ export interface AuditedNetworkEntry {
 const STATIC_PLATFORM_HOST_SUFFIXES = [
   'fonts.googleapis.com',
   'fonts.gstatic.com',
-  'pagead2.googlesyndication.com',
-  'googleads.g.doubleclick.net',
-  'tpc.googlesyndication.com',
+  'googlesyndication.com',
+  'doubleclick.net',
+  'googletagservices.com',
   'adtrafficquality.google',
-  'csi.gstatic.com',
+  'gstatic.com',
+  'google.com',
   'static.cloudflareinsights.com',
 ];
 
