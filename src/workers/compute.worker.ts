@@ -166,7 +166,12 @@ export async function executeComputeTask(req: ComputeRequest): Promise<ComputeRe
     ) {
       if (!first) throw new Error('Load a PDF file first.');
       const info = await inspectPdfBuffer(first.buffer);
-      return { id, ok: true, reportText: JSON.stringify(info, null, 2) };
+      const dims = info.pages.slice(0, 6).map((p) => `Page ${p.index}: ${p.widthPt} × ${p.heightPt} pt (${p.rotation}°)`).join('\n');
+      return {
+        id,
+        ok: true,
+        reportText: `Document: ${first.name}\nPages: ${info.pageCount}\nFile Size: ${(info.byteLength / 1024).toFixed(1)} KB\nTitle: ${info.title || 'None'}\nCreator: ${info.creator || 'Not set'}\n\n${dims}`,
+      };
     }
 
     if (toolId === 'images-to-pdf') {
@@ -182,7 +187,13 @@ export async function executeComputeTask(req: ComputeRequest): Promise<ComputeRe
       toolId === 'receipt-generator' ||
       toolId === 'quote-generator' ||
       toolId === 'bill-generator' ||
-      toolId === 'markdown-to-pdf'
+      toolId === 'markdown-to-pdf' ||
+      toolId === 'html-to-pdf' ||
+      toolId === 'expense-report' ||
+      toolId === 'packing-slip' ||
+      toolId === 'purchase-order' ||
+      toolId === 'proforma-invoice' ||
+      toolId === 'credit-note'
     ) {
       const defaultHeading =
         toolId === 'invoice-generator'
@@ -191,7 +202,7 @@ export async function executeComputeTask(req: ComputeRequest): Promise<ComputeRe
             ? 'PAYMENT RECEIPT'
             : toolId === 'quote-generator'
               ? 'PRICE QUOTE'
-              : 'FORGE Document';
+              : 'newyear.date Document';
       const title = String(params.title || defaultHeading);
       const body = String(params.body || 'Generated locally inside your browser with zero uploads.');
       const out = await createDocumentPdf(title, body);
@@ -357,7 +368,11 @@ export async function executeComputeTask(req: ComputeRequest): Promise<ComputeRe
     if (toolId === 'image-metadata' || toolId === 'image-dimensions' || toolId === 'exif-viewer') {
       if (!first) throw new Error('Load an image first.');
       const info = await inspectImageBuffer(first.buffer, first.mime);
-      return { id, ok: true, reportText: JSON.stringify(info, null, 2) };
+      return {
+        id,
+        ok: true,
+        reportText: `Image: ${first.name}\nDimensions: ${info.width} × ${info.height} px (${info.megapixels} MP)\nAspect Ratio: ${info.aspectRatio}\nFile Size: ${(info.byteLength / 1024).toFixed(1)} KB\nEXIF Camera Metadata Present: ${info.hasExifApp1Segment ? 'Yes (strip before sharing)' : 'Clean (none detected)'}`,
+      };
     }
 
     // 3. Crypto Vault, Hashes & ZIP Archives
@@ -416,16 +431,7 @@ export async function executeComputeTask(req: ComputeRequest): Promise<ComputeRe
       return {
         id,
         ok: true,
-        reportText: JSON.stringify(
-          {
-            fileName: first.name,
-            mime: first.mime || 'application/octet-stream',
-            byteLength: first.buffer.byteLength,
-            ...info,
-          },
-          null,
-          2,
-        ),
+        reportText: `File Verified Locally: ${first.name}\nType: ${first.mime || 'Unknown'}\nSize: ${(first.buffer.byteLength / 1024).toFixed(1)} KB\nSHA-256 Checksum: ${info.sha256}`,
       };
     }
     throw new Error(`Load a file or enter input to run "${toolId}".`);

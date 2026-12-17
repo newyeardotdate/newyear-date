@@ -99,8 +99,8 @@ export async function stripPdfMetadata(buffer: ArrayBuffer): Promise<Uint8Array>
   doc.setAuthor('');
   doc.setSubject('');
   doc.setKeywords([]);
-  doc.setCreator('FORGE Local Studio');
-  doc.setProducer('FORGE Local Studio');
+  doc.setCreator('newyear.date Local Studio');
+  doc.setProducer('newyear.date Local Studio');
   return doc.save({ useObjectStreams: true });
 }
 
@@ -115,8 +115,8 @@ export async function compressPdfBuffer(
   if (!stripMeta) {
     if (src.getTitle()) compact.setTitle(src.getTitle()!);
   } else {
-    compact.setCreator('FORGE Compact');
-    compact.setProducer('FORGE Compact');
+    compact.setCreator('newyear.date Compact');
+    compact.setProducer('newyear.date Compact');
   }
   return compact.save({ useObjectStreams: true, addDefaultPage: false });
 }
@@ -229,4 +229,204 @@ export async function createDocumentPdf(title: string, bodyText: string): Promis
     }
   }
   return doc.save({ useObjectStreams: true });
+}
+
+export interface PdfVisualPageSpec {
+  sourceDocIndex: number;
+  sourcePageIndex: number;
+  extraRotation: number; // 0 | 90 | 180 | 270
+}
+
+export type PdfVisualOverlay =
+  | {
+      id: string;
+      pageIdx: number;
+      kind: 'signature' | 'image';
+      xPct: number;
+      yPct: number;
+      wPct: number;
+      hPct: number;
+      pngDataUrl: string;
+    }
+  | {
+      id: string;
+      pageIdx: number;
+      kind: 'text';
+      xPct: number;
+      yPct: number;
+      text: string;
+      fontSizePt: number;
+      colorHex: string;
+    }
+  | {
+      id: string;
+      pageIdx: number;
+      kind: 'highlight' | 'redact' | 'rect';
+      xPct: number;
+      yPct: number;
+      wPct: number;
+      hPct: number;
+      colorHex: string;
+    }
+  | {
+      id: string;
+      pageIdx: number;
+      kind: 'draw';
+      points: { xPct: number; yPct: number }[];
+      colorHex: string;
+      strokePt: number;
+    };
+
+function hexToPdfRgb(hex: string) {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+  const r = parseInt(full.slice(0, 2), 16) / 255 || 0;
+  const g = parseInt(full.slice(2, 4), 16) / 255 || 0;
+  const b = parseInt(full.slice(4, 6), 16) / 255 || 0;
+  return rgb(r, g, b);
+}
+
+/**
+ * Exports an edited/signed/organized PDF directly in browser memory from visual page edits and overlays.
+ */
+export async function exportVisualEditedPdf(
+  sourceBuffers: ArrayBuffer[],
+  pageSpecs: PdfVisualPageSpec[],
+  overlays: PdfVisualOverlay[],
+  options: {
+    watermarkText?: string;
+    addPageNumbers?: boolean;
+    stripMetadata?: boolean;
+  } = {},
+): Promise<Uint8Array> {
+  const loadedDocs = await Promise.all(
+    sourceBuffers.map((buf) => PDFDocument.load(buf, { ignoreEncryption: true })),
+  );
+  const out = await PDFDocument.create();
+  if (options.stripMetadata) {
+    out.setTitle('');
+    out.setAuthor('');
+    out.setSubject('');
+    out.setCreator('newyear.date Studio');
+    out.setProducer('newyear.date Studio');
+  }
+  const font = await out.embedFont(StandardFonts.Helvetica);
+  const boldFont = await out.embedFont(StandardFonts.HelveticaBold);
+
+  const imageCache = new Map<string, Awaited<ReturnType<typeof out.embedPng>>>();
+
+  for (let outIdx = 0; outIdx < pageSpecs.length; outIdx++) {
+    const spec = pageSpecs[outIdx];
+    const srcDoc = loadedDocs[spec.sourceDocIndex];
+    if (!srcDoc) continue;
+    const [copiedPage] = await out.copyPages(srcDoc, [spec.sourcePageIndex]);
+    if (spec.extraRotation) {
+      const curr = copiedPage.getRotation().angle;
+      copiedPage.setRotation(degrees((curr + spec.extraRotation) % 360));
+    }
+    out.addPage(copiedPage);
+
+    const { width, height } = copiedPage.getSize();
+    const pageOverlays = overlays.filter((o) => o.pageIdx === outIdx);
+
+    for (const ov of pageOverlays) {
+      if (ov.kind === 'signature' || ov.kind === 'image') {
+        let embedded = imageCache.get(ov.pngDataUrl);
+        if (!embedded) {
+          const res = await fetch(ov.pngDataUrl);
+          const bytes = await res.arrayBuffer();
+          embedded = ov.pngDataUrl.includes('image/jpeg') || ov.pngDataUrl.includes('image/jpg')
+            ? await out.embedJpg(bytes)
+            : await out.embedPng(bytes);
+          imageCache.set(ov.pngDataUrl, embedded);
+        }
+        const drawW = Math.max(24, ov.wPct * width);
+        const drawH = Math.max(16, ov.hPct * height);
+        copiedPage.drawImage(embedded, {
+          x: ov.xPct * width,
+          y: height - ov.yPct * height - drawH,
+          width: drawW,
+          height: drawH,
+        });
+      } else if (ov.kind === 'text') {
+        const size = Math.max(8, Math.min(48, ov.fontSizePt || 14));
+        copiedPage.drawText(ov.text, {
+          x: ov.xPct * width,
+          y: Math.max(10, height - ov.yPct * height - size),
+          size,
+          font: boldFont,
+          color: hexToPdfRgb(ov.colorHex || '#1D1D1F'),
+        });
+      } else if (ov.kind === 'highlight' || ov.kind === 'redact' || ov.kind === 'rect') {
+        const rw = Math.max(12, ov.wPct * width);
+        const rh = Math.max(10, ov.hPct * height);
+        const rx = ov.xPct * width;
+        const ry = height - ov.yPct * height - rh;
+        if (ov.kind === 'highlight') {
+          copiedPage.drawRectangle({
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh,
+            color: hexToPdfRgb(ov.colorHex || '#FACC15'),
+            opacity: 0.35,
+          });
+        } else if (ov.kind === 'redact') {
+          copiedPage.drawRectangle({
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh,
+            color: rgb(0, 0, 0),
+          });
+        } else {
+          copiedPage.drawRectangle({
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh,
+            borderColor: hexToPdfRgb(ov.colorHex || '#B91C2B'),
+            borderWidth: 2,
+          });
+        }
+      } else if (ov.kind === 'draw' && ov.points.length >= 2) {
+        const c = hexToPdfRgb(ov.colorHex || '#B91C2B');
+        for (let i = 1; i < ov.points.length; i++) {
+          const a = ov.points[i - 1];
+          const b = ov.points[i];
+          copiedPage.drawLine({
+            start: { x: a.xPct * width, y: height - a.yPct * height },
+            end: { x: b.xPct * width, y: height - b.yPct * height },
+            thickness: ov.strokePt || 2,
+            color: c,
+          });
+        }
+      }
+    }
+
+    if (options.watermarkText && options.watermarkText.trim()) {
+      copiedPage.drawText(options.watermarkText.trim(), {
+        x: width * 0.16,
+        y: height * 0.45,
+        size: Math.min(48, width * 0.08),
+        font: boldFont,
+        color: rgb(0.73, 0.11, 0.17),
+        opacity: 0.24,
+        rotate: degrees(35),
+      });
+    }
+
+    if (options.addPageNumbers) {
+      const label = `${outIdx + 1} / ${pageSpecs.length}`;
+      copiedPage.drawText(label, {
+        x: width / 2 - label.length * 2.5,
+        y: 22,
+        size: 10,
+        font,
+        color: rgb(0.32, 0.32, 0.34),
+      });
+    }
+  }
+
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }

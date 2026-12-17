@@ -131,7 +131,40 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v6');
+    expect(swText).toContain('newyear-shell-v7');
+  });
+
+  test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/tools/pdf-sign', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('button', { name: /Try with Sample PDF/i })).toBeVisible();
+    await page.getByRole('button', { name: /Try with Sample PDF/i }).click();
+
+    await expect(page.getByRole('tab', { name: /Sign PDF/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Place on Page/i })).toBeVisible();
+    await page.getByRole('button', { name: /^type$/i }).click();
+    await page.getByRole('button', { name: /Place on Page/i }).click();
+    await page.getByRole('button', { name: /Save & Apply/i }).click();
+
+    const dlLink = page.locator('a[download$=".signed.pdf"]').first();
+    await expect(dlLink).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('pre')).toHaveCount(0);
+  });
+
+  test('opens Canva-style Design Studio on Photo Editor with visual canvas & PNG export', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tools/photo-editor', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('tab', { name: /Canvas & Frames/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Sample Photo/i }).click();
+    await page.getByRole('tab', { name: /Adjust & Filters/i }).click();
+    await page.getByRole('button', { name: /Auto-Adjust/i }).click();
+    await page.getByRole('button', { name: /Export PNG/i }).click();
+
+    await expect(page.locator('a[download$=".png"]').first()).toBeVisible({ timeout: 10000 });
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(noOverflow).toBe(true);
   });
 
   test('displays interactive Studio arrow onboarding tutorial on first visit and persists completion', async ({ page }) => {

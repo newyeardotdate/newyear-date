@@ -7,7 +7,7 @@ export async function createSampleFileForKind(
   if (kind === 'pdf') {
     const { createDocumentPdf } = await import('@/engines/pdf-engine');
     const pdfBytes = await createDocumentPdf(
-      'FORGE Sample Document',
+      'newyear.date Sample Document',
       [
         'This sample PDF was generated 100% locally inside your browser.',
         'You can merge it, split pages, rotate pages, add watermarks, or scrub metadata.',
@@ -36,7 +36,7 @@ export async function createSampleFileForKind(
       ctx.fillRect(0, 0, 640, 420);
       ctx.fillStyle = 'rgba(246, 241, 233, 0.92)';
       ctx.font = 'bold 28px Georgia, serif';
-      ctx.fillText('FORGE Sample Photo', 46, 195);
+      ctx.fillText('newyear.date Sample Photo', 46, 195);
       ctx.font = '16px sans-serif';
       ctx.fillStyle = 'rgba(246, 241, 233, 0.78)';
       ctx.fillText('640 x 420 · Generated locally for safe testing', 46, 232);

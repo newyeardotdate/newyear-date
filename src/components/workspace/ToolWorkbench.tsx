@@ -28,6 +28,12 @@ const MediaHeavyPanel = lazy(() =>
 const DuckDbStudioPanel = lazy(() =>
   import('@/components/workspace/HeavyWasmPanels').then((m) => ({ default: m.DuckDbStudioPanel })),
 );
+const PdfVisualStudio = lazy(() =>
+  import('@/components/workspace/PdfVisualStudio').then((m) => ({ default: m.PdfVisualStudio })),
+);
+const CanvasDesignStudio = lazy(() =>
+  import('@/components/workspace/CanvasDesignStudio').then((m) => ({ default: m.CanvasDesignStudio })),
+);
 import { sniffFileMagicBytes } from '@/engines/magic-bytes';
 import { createSampleFileForKind } from '@/engines/sample-generator';
 import type { ToolManifest } from '@/registry/tools.manifest';
@@ -65,6 +71,12 @@ const WORKER_SUPPORTED_IDS = new Set([
   'quote-generator',
   'bill-generator',
   'markdown-to-pdf',
+  'html-to-pdf',
+  'expense-report',
+  'packing-slip',
+  'purchase-order',
+  'proforma-invoice',
+  'credit-note',
   'image-compress',
   'image-convert',
   'image-resize',
@@ -106,6 +118,102 @@ const WORKER_SUPPORTED_IDS = new Set([
   'zip-tool',
   'recipe-web-ready-image-pack',
   'recipe-social-photo-pack',
+]);
+
+const VISUAL_PDF_SLUGS = new Set([
+  'pdf-sign',
+  'pdf-editor',
+  'pdf-annotate',
+  'pdf-viewer',
+  'pdf-studio',
+  'pdf-organizer',
+  'pdf-merge',
+  'pdf-split',
+  'pdf-extract',
+  'pdf-delete-pages',
+  'pdf-reorder',
+  'pdf-rotate',
+  'pdf-duplicate',
+  'pdf-reverse',
+  'pdf-redact',
+  'pdf-watermark',
+  'pdf-page-numbers',
+  'pdf-header-footer',
+  'pdf-add-date',
+  'pdf-bates',
+  'pdf-flatten',
+  'pdf-remove-metadata',
+  'pdf-compress',
+  'compress-pdf-under-200kb',
+  'pdf-to-images',
+  'pdf-to-jpg',
+  'pdf-to-png',
+  'pdf-to-webp',
+  'pdf-crop',
+  'pdf-resize',
+  'pdf-margins',
+  'pdf-n-up',
+  'pdf-booklet',
+  'pdf-extract-odd-even',
+  'pdf-delete-blank',
+  'pdf-compare',
+  'pdf-interleave',
+  'pdf-watermark-remover',
+  'pdf-screenshot',
+]);
+
+const VISUAL_DESIGN_SLUGS = new Set([
+  'photo-editor',
+  'screenshot-studio',
+  'social-image-maker',
+  'instagram-post-image',
+  'instagram-story-image',
+  'x-post-image',
+  'x-header-image',
+  'linkedin-post-image',
+  'linkedin-banner-image',
+  'youtube-thumbnail-image',
+  'youtube-banner-image',
+  'og-image-maker',
+  'profile-picture-maker',
+  'meme-generator',
+  'add-caption',
+  'add-text-to-image',
+  'image-crop',
+  'image-filters',
+  'image-effects',
+  'image-redact',
+  'image-pixelate',
+  'image-watermark',
+  'image-border',
+  'rounded-corners',
+  'circle-crop',
+  'browser-mockup',
+  'macos-window-frame',
+  'windows-window-frame',
+  'phone-mockup',
+  'laptop-mockup',
+  'code-to-image',
+  'background-generator',
+  'mesh-gradient-generator',
+  'pattern-generator',
+  'noise-texture-generator',
+  'color-extractor',
+  'image-palette',
+  'favicon-generator',
+  'text-favicon',
+  'app-icon-generator',
+  '3d-poster-maker',
+  'placeholder-image',
+  'image-viewer',
+  'image-transform',
+  'sharpen-image',
+  'vignette-effect',
+  'film-grain',
+  'duotone-generator',
+  'posterize-image',
+  'threshold-image',
+  'colorize-image',
 ]);
 
 function sortObjectKeys(value: unknown): unknown {
@@ -1106,6 +1214,22 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     );
   }
 
+  if (VISUAL_PDF_SLUGS.has(tool.slug) || VISUAL_PDF_SLUGS.has(tool.id)) {
+    return (
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Visual PDF Studio...</div>}>
+        <PdfVisualStudio tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={() => void loadSampleFile()} onSuccess={handleHeavySuccess} />
+      </Suspense>
+    );
+  }
+
+  if (VISUAL_DESIGN_SLUGS.has(tool.slug) || VISUAL_DESIGN_SLUGS.has(tool.id)) {
+    return (
+      <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Visual Design Studio...</div>}>
+        <CanvasDesignStudio tool={tool} loadedFiles={loadedFiles} onLoadSampleFile={() => void loadSampleFile()} onSuccess={handleHeavySuccess} />
+      </Suspense>
+    );
+  }
+
   if (isWorkerTool) {
     const needsPass = tool.id === 'encrypt-file' || tool.id === 'decrypt-file';
     const isImageEdit = tool.workerModule === 'image-worker' && !tool.id.includes('metadata') && !tool.id.includes('dimensions') && !tool.id.includes('viewer');
@@ -1116,7 +1240,13 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
       tool.id === 'receipt-generator' ||
       tool.id === 'quote-generator' ||
       tool.id === 'bill-generator' ||
-      tool.id === 'markdown-to-pdf';
+      tool.id === 'markdown-to-pdf' ||
+      tool.id === 'html-to-pdf' ||
+      tool.id === 'expense-report' ||
+      tool.id === 'packing-slip' ||
+      tool.id === 'purchase-order' ||
+      tool.id === 'proforma-invoice' ||
+      tool.id === 'credit-note';
     const inputTotalBytes = loadedFiles.reduce((acc, f) => acc + f.size, 0);
 
     return (
