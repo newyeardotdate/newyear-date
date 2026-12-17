@@ -20,9 +20,12 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
       expect(res?.status()).toBe(200);
     }
 
-    // Verify Point A -> Z mind map SVG & footer Architecture tab link
-    await page.goto('/architecture', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('svg[aria-label*="Mind map" i]')).toBeVisible();
+    // Verify Point A -> Z single wireframed blueprint PNG & footer Architecture tab link
+    await page.goto('/architecture', { waitUntil: 'load' });
+    const archImg = page.locator('img[src="/architecture-wireframe-a-z.png"]');
+    await expect(archImg).toBeVisible();
+    const imgWidth = await archImg.evaluate((el: HTMLImageElement) => el.naturalWidth);
+    expect(imgWidth).toBeGreaterThan(1000);
     await expect(page.locator('footer a[href="/architecture"]')).toBeVisible();
 
     // Verify CPU Rack & WebGPU Capacitor drawer controls on /studio
@@ -34,6 +37,24 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     await expect(page.getByRole('button', { name: /Verify GPU/i })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
+  });
+
+  test('adapts to mobile viewport via OS/device brain with labeled tabs and zero horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of ['/', '/architecture', '/studio']) {
+      const res = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      expect(res?.status()).toBe(200);
+      const state = await page.evaluate(() => ({
+        device: document.documentElement.dataset.device,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(state.device).toBe('mobile');
+      expect(state.scrollWidth).toBeLessThanOrEqual(state.innerWidth);
+    }
+
+    await expect(page.locator('.studio-rail .rail-label', { hasText: 'All Tools' })).toBeVisible();
+    await expect(page.locator('.studio-rail .rail-label', { hasText: 'Vibe Flow' })).toBeVisible();
   });
 
   test('verifies SEO JSON-LD, OpenGraph, canonical tags, and internal link mesh', async ({ page }) => {

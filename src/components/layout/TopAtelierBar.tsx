@@ -45,6 +45,7 @@ export const TopAtelierBar: React.FC = () => {
   const activeDrawer = useWorkspaceStore((s) => s.activeDrawer);
   const favoriteIds = useWorkspaceStore((s) => s.favoriteIds);
   const telemetry = useWorkspaceStore((s) => s.telemetry);
+  const hardware = useWorkspaceStore((s) => s.hardware);
   const theme = useWorkspaceStore((s) => s.theme);
 
   const setActiveStudioView = useWorkspaceStore((s) => s.setActiveStudioView);
@@ -85,11 +86,14 @@ export const TopAtelierBar: React.FC = () => {
           type="button"
           className="telemetry-pill"
           onClick={() => setActiveDrawer('rewards')}
-          title={`Nothing uploaded (${telemetry.outboundBytes} B outbound)`}
+          title={`Platform: ${hardware?.osLabel ?? 'Browser'} (${hardware?.deviceClass ?? 'desktop'}) · Nothing uploaded (${telemetry.outboundBytes} B outbound)`}
         >
           <span className="telemetry-dot" />
           <PrivacyLockIcon size={12} />
           <span>
+            {hardware?.osLabel && (
+              <span className="telemetry-os-prefix">{hardware.osLabel} · </span>
+            )}
             {telemetry.outboundBytes === 0 ? '0 Bytes Uploaded' : `Outbound: ${telemetry.outboundBytes} B`}
           </span>
         </button>
@@ -125,10 +129,10 @@ export const TopAtelierBar: React.FC = () => {
             type="button"
             className="kbd-hint"
             onClick={() => setCommandPaletteOpen(true)}
-            title="Open quick launcher (Ctrl+K)"
+            title={`Open quick launcher (${hardware?.shortcutModifier ?? 'Ctrl'}+K)`}
             style={{ cursor: 'pointer' }}
           >
-            Ctrl K
+            {hardware?.shortcutModifier ?? 'Ctrl'} K
           </button>
         </div>
 

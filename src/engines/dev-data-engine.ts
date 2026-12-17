@@ -1,13 +1,18 @@
 import { dump, load } from 'js-yaml';
 import QRCode from 'qrcode';
+import { neutralizeCsvFormulaCell, stripUnsafeKeys } from '@/utils/sanitize';
+
+const MAX_TEXT_DATA_CHARS = 15 * 1024 * 1024;
 
 export function jsonToYaml(jsonInput: string): string {
-  const parsed = JSON.parse(jsonInput);
+  if (jsonInput.length > MAX_TEXT_DATA_CHARS) throw new Error('Input exceeds 15 MB browser safety limit.');
+  const parsed = stripUnsafeKeys(JSON.parse(jsonInput));
   return dump(parsed, { indent: 2, lineWidth: 100 });
 }
 
 export function yamlToJson(yamlInput: string): string {
-  const parsed = load(yamlInput);
+  if (yamlInput.length > MAX_TEXT_DATA_CHARS) throw new Error('Input exceeds 15 MB browser safety limit.');
+  const parsed = stripUnsafeKeys(load(yamlInput));
   return JSON.stringify(parsed, null, 2);
 }
 
@@ -22,13 +27,15 @@ export async function generateQrSvg(text: string): Promise<string> {
 }
 
 export function formatWifiQrString(ssid: string, password: string, auth: 'WPA' | 'WEP' | 'nopass' = 'WPA'): string {
-  return `WIFI:T:${auth};S:${ssid};P:${password};;`;
+  const esc = (v: string) => v.replace(/([\\;,:"])/g, '\\$1');
+  return `WIFI:T:${auth};S:${esc(ssid)};P:${esc(password)};;`;
 }
 
 export function cleanCsvText(
   rawCsv: string,
-  options: { trimCells?: boolean; deduplicate?: boolean; dropEmpty?: boolean } = {},
+  options: { trimCells?: boolean; deduplicate?: boolean; dropEmpty?: boolean; neutralizeFormulas?: boolean } = {},
 ): { cleaned: string; rowCount: number; removedRows: number } {
+  if (rawCsv.length > MAX_TEXT_DATA_CHARS) throw new Error('CSV exceeds 15 MB browser safety limit.');
   const lines = rawCsv.split(/\r?\n/);
   const out: string[] = [];
   const seen = new Set<string>();
@@ -40,10 +47,13 @@ export function cleanCsvText(
       removed += 1;
       continue;
     }
-    if (options.trimCells !== false) {
+    if (options.trimCells !== false || options.neutralizeFormulas !== false) {
       line = line
         .split(',')
-        .map((cell) => cell.trim())
+        .map((cell) => {
+          const trimmed = options.trimCells !== false ? cell.trim() : cell;
+          return options.neutralizeFormulas !== false ? neutralizeCsvFormulaCell(trimmed) : trimmed;
+        })
         .join(',');
     }
     if (options.deduplicate && i > 0) {

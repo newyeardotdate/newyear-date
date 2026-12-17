@@ -2,6 +2,8 @@
 // Every runtime (Tesseract.js, ONNX/Transformers RMBG + Whisper, FFmpeg.wasm, DuckDB-WASM)
 // loads strictly on demand so initial page loads stay fast and under Cloudflare Pages' 25 MiB cap.
 
+import { sanitizeDownloadFilename, sanitizeSqlIdentifier } from '@/utils/sanitize';
+
 export interface HeavyProgress {
   stage: string;
   progress?: number; // 0..100
@@ -16,7 +18,8 @@ function getR2BaseUrl(): string | null {
 }
 
 function replaceExt(name: string, nextExt: string): string {
-  const base = name.replace(/\.[^.]+$/, '');
+  const safe = sanitizeDownloadFilename(name, 'newyear-file');
+  const base = safe.replace(/\.[^.]+$/, '');
   return `${base}.${nextExt}`;
 }
 
@@ -587,7 +590,7 @@ async function getDuckDbInstance(onProgress?: HeavyProgressCb) {
 }
 
 const UNSAFE_SQL_REGEX =
-  /\b(DROP|DELETE|TRUNCATE|INSERT|UPDATE|ALTER|CREATE\s+USER|ATTACH|DETACH|COPY\s+.*\s+TO|INSTALL|LOAD|PRAGMA|EXPORT|IMPORT)\b/i;
+  /\b(DROP|DELETE|TRUNCATE|INSERT|UPDATE|ALTER|CREATE|REPLACE|MERGE|UPSERT|ATTACH|DETACH|COPY|INSTALL|LOAD|PRAGMA|EXPORT|IMPORT|CALL|SET|GRANT|REVOKE|EXECUTE|PREPARE|VACUUM|CHECKPOINT)\b/i;
 
 export function assertReadOnlySelectSql(sql: string): string {
   const withoutComments = sql
@@ -595,6 +598,9 @@ export function assertReadOnlySelectSql(sql: string): string {
     .replace(/--[^\r\n]*/g, ' ');
   const clean = withoutComments.trim().replace(/;+\s*$/, '');
   if (!clean) throw new Error('Enter a SQL SELECT query.');
+  if (clean.length > 16_000) {
+    throw new Error('SQL query exceeds the 16 KB client safety limit.');
+  }
   if (clean.includes(';')) {
     throw new Error('Only a single read-only SQL statement is allowed per execution.');
   }
@@ -612,39 +618,47 @@ export function translateNaturalLanguageToSql(
   columns: DuckDbColumnInfo[],
   tableName = 'dataset',
 ): string {
+  const safeTable = sanitizeSqlIdentifier(tableName, 'dataset');
   const q = prompt.trim().toLowerCase();
-  const numCol = columns.find((c) => /INT|DOUBLE|FLOAT|DECIMAL|NUMERIC|BIGINT/i.test(c.type))?.name;
-  const textCol = columns.find((c) => /VARCHAR|TEXT|STRING/i.test(c.type))?.name || columns[0]?.name;
+  const numColRaw = columns.find((c) => /INT|DOUBLE|FLOAT|DECIMAL|NUMERIC|BIGINT/i.test(c.type))?.name;
+  const numCol = numColRaw ? sanitizeSqlIdentifier(numColRaw, 'value') : undefined;
+  const textColRaw = columns.find((c) => /VARCHAR|TEXT|STRING/i.test(c.type))?.name || columns[0]?.name;
+  const textCol = textColRaw ? sanitizeSqlIdentifier(textColRaw, 'category') : undefined;
 
   if (!q || /\b(preview|first|sample|show all|all rows)\b/.test(q)) {
-    return `SELECT * FROM ${tableName} LIMIT 100;`;
+    return `SELECT * FROM ${safeTable} LIMIT 100;`;
   }
   if (/\b(summary|describe|stats|profile)\b/.test(q)) {
-    return `SUMMARIZE ${tableName};`;
+    return `SUMMARIZE ${safeTable};`;
   }
   if (/\b(count|group|breakdown|per|by)\b/.test(q)) {
     const byMatch = q.match(/\bby\s+([a-z0-9_]+)/i);
-    const matchedCol =
+    const matchedCol = sanitizeSqlIdentifier(
       columns.find((c) => q.includes(c.name.toLowerCase()))?.name ||
-      byMatch?.[1] ||
-      textCol ||
-      'category';
+        byMatch?.[1] ||
+        textCol ||
+        'category',
+      'category',
+    );
     const metric =
       numCol && /\b(sum|total|revenue|amount|price|avg|average)\b/.test(q)
         ? `, ROUND(SUM(TRY_CAST("${numCol}" AS DOUBLE)), 2) AS total_${numCol}, ROUND(AVG(TRY_CAST("${numCol}" AS DOUBLE)), 2) AS avg_${numCol}`
         : '';
-    return `SELECT "${matchedCol}", COUNT(*) AS row_count${metric} FROM ${tableName} GROUP BY "${matchedCol}" ORDER BY row_count DESC LIMIT 25;`;
+    return `SELECT "${matchedCol}", COUNT(*) AS row_count${metric} FROM ${safeTable} GROUP BY "${matchedCol}" ORDER BY row_count DESC LIMIT 25;`;
   }
   if (/\b(top|highest|largest|max|sort)\b/.test(q) && numCol) {
-    const matchedNum = columns.find((c) => q.includes(c.name.toLowerCase()))?.name || numCol;
+    const matchedNum = sanitizeSqlIdentifier(
+      columns.find((c) => q.includes(c.name.toLowerCase()))?.name || numCol,
+      numCol,
+    );
     const limitMatch = q.match(/\btop\s+(\d+)\b/);
     const limit = limitMatch ? Math.min(500, Math.max(1, Number(limitMatch[1]))) : 20;
-    return `SELECT * FROM ${tableName} ORDER BY TRY_CAST("${matchedNum}" AS DOUBLE) DESC NULLS LAST LIMIT ${limit};`;
+    return `SELECT * FROM ${safeTable} ORDER BY TRY_CAST("${matchedNum}" AS DOUBLE) DESC NULLS LAST LIMIT ${limit};`;
   }
   if (/\b(avg|average|sum|min|max|total)\b/.test(q) && numCol) {
-    return `SELECT COUNT(*) AS total_rows, ROUND(AVG(TRY_CAST("${numCol}" AS DOUBLE)), 2) AS avg_${numCol}, MIN("${numCol}") AS min_${numCol}, MAX("${numCol}") AS max_${numCol} FROM ${tableName};`;
+    return `SELECT COUNT(*) AS total_rows, ROUND(AVG(TRY_CAST("${numCol}" AS DOUBLE)), 2) AS avg_${numCol}, MIN("${numCol}") AS min_${numCol}, MAX("${numCol}") AS max_${numCol} FROM ${safeTable};`;
   }
-  return `SELECT * FROM ${tableName} LIMIT 100;`;
+  return `SELECT * FROM ${safeTable} LIMIT 100;`;
 }
 
 export async function mountFileAndRunDuckDbQuery(

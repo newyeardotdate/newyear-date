@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { KnowledgeCard } from '../knowledge/build-index';
+import { stripUnsafeKeys } from '../../utils/sanitize';
 
 export type ForgeAIAction =
   | {
@@ -120,10 +121,13 @@ export function decodeRecipeShareHash(
   const prefix = rawHash.startsWith('#r=') ? 3 : rawHash.startsWith('#cfg=') ? 5 : 0;
   if (!prefix) return [];
   try {
-    const b64 = rawHash.slice(prefix).replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b64);
+    const rawSlice = rawHash.slice(prefix);
+    if (!rawSlice || rawSlice.length > 16_384) return [];
+    const normalized = rawSlice.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
+    const bin = atob(normalized + pad);
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    const decoded = JSON.parse(new TextDecoder().decode(bytes));
+    const decoded = stripUnsafeKeys(JSON.parse(new TextDecoder().decode(bytes)));
     if (!Array.isArray(decoded)) return [];
     return decoded
       .filter((step) => step && typeof step.t === 'string')
@@ -146,7 +150,7 @@ export function parseAndValidateLLMResponse(
 
   if (jsonCandidate) {
     try {
-      const parsed = JSON.parse(jsonCandidate);
+      const parsed = stripUnsafeKeys(JSON.parse(jsonCandidate));
       // Accept either { explanation, action } envelope or bare ForgeAIAction object
       const envTry = ForgeAIResponseEnvelopeSchema.safeParse(parsed);
       if (envTry.success) {

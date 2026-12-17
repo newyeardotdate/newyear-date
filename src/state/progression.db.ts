@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { stripUnsafeKeys } from '../utils/sanitize';
 
 export interface WorkspaceProfileRecord {
   id: 'default';
@@ -470,7 +471,10 @@ export async function exportSignedSaveKey(favorites: string[]): Promise<SignedSa
 export async function importSignedSaveKey(
   rawJson: string,
 ): Promise<{ profile: WorkspaceProfileRecord; favorites: string[] }> {
-  const parsed = JSON.parse(rawJson) as SignedSaveKeyBackup;
+  if (!rawJson || rawJson.length > 512_000) {
+    throw new Error('Save Key payload exceeds safe client limit.');
+  }
+  const parsed = stripUnsafeKeys(JSON.parse(rawJson)) as SignedSaveKeyBackup;
   if (!parsed || parsed.version !== 1 || !parsed.payload || !parsed.hmacSha256) {
     throw new Error('Invalid FORGE Save Key format.');
   }
@@ -478,7 +482,14 @@ export async function importSignedSaveKey(
   if (expected !== parsed.hmacSha256) {
     throw new Error('Save Key signature mismatch (file was modified or corrupted).');
   }
-  const safeProfile: WorkspaceProfileRecord = { ...DEFAULT_PROFILE, ...parsed.payload.profile, id: 'default' };
+  const rawProf = stripUnsafeKeys(parsed.payload.profile || ({} as WorkspaceProfileRecord));
+  const safeProfile: WorkspaceProfileRecord = {
+    ...DEFAULT_PROFILE,
+    ...rawProf,
+    id: 'default',
+    xp: typeof rawProf.xp === 'number' && Number.isFinite(rawProf.xp) ? Math.max(0, rawProf.xp) : 0,
+    level: typeof rawProf.level === 'number' && Number.isFinite(rawProf.level) ? Math.max(1, rawProf.level) : 1,
+  };
   if (typeof indexedDB !== 'undefined') {
     try {
       await progressionDb.profile.put(safeProfile);
@@ -488,6 +499,8 @@ export async function importSignedSaveKey(
   }
   return {
     profile: safeProfile,
-    favorites: Array.isArray(parsed.payload.favorites) ? parsed.payload.favorites : [],
+    favorites: Array.isArray(parsed.payload.favorites)
+      ? parsed.payload.favorites.filter((f): f is string => typeof f === 'string' && f.length > 0 && f.length <= 80).slice(0, 200)
+      : [],
   };
 }

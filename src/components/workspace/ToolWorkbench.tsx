@@ -1477,8 +1477,13 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
               background: '#ffffff',
               border: '1px solid var(--border-subtle)',
             }}
-            dangerouslySetInnerHTML={{ __html: svgPreview }}
-          />
+          >
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgPreview)}`}
+              alt="Generated QR code"
+              style={{ maxWidth: 240, width: '100%', height: 'auto', display: 'block' }}
+            />
+          </div>
         ) : (
           <textarea
             rows={5}

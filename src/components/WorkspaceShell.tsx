@@ -4,7 +4,7 @@ import { TOOLS_MANIFEST, type CategoryId } from '@/registry/tools.manifest';
 import { resolveHostConfig } from '@/config/hosts';
 import { useWorkspaceStore } from '@/state/workspace.store';
 import { getOrInitProfile } from '@/state/progression.db';
-import { probeHardwareCapabilities } from '@/utils/hardware-probe';
+import { applySystemBrainToDocument, probeHardwareCapabilities } from '@/utils/hardware-probe';
 import { startNetworkIsolationAudit } from '@/utils/network-audit';
 import { TopAtelierBar } from '@/components/layout/TopAtelierBar';
 import { NavigationRail } from '@/components/layout/NavigationRail';
@@ -107,12 +107,26 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   }, [initialToolId, initialCategory, hydrateLocalPrefs, hydrateSavedDashboards, selectTool, setSelectedIntent, setActiveStudioView, setActiveDrawer, addPipelineStep, setVibeDashboard]);
 
   useEffect(() => {
+    applySystemBrainToDocument();
     void probeHardwareCapabilities().then(setHardware);
     void getOrInitProfile().then(setProfileRecord);
 
-    return startNetworkIsolationAudit((entry) => {
+    const onViewportAdapt = () => {
+      applySystemBrainToDocument();
+      void probeHardwareCapabilities().then(setHardware);
+    };
+    window.addEventListener('resize', onViewportAdapt, { passive: true });
+    window.addEventListener('orientationchange', onViewportAdapt, { passive: true });
+
+    const stopNetAudit = startNetworkIsolationAudit((entry) => {
       recordOutboundTraffic(entry.bytes, entry);
     });
+
+    return () => {
+      window.removeEventListener('resize', onViewportAdapt);
+      window.removeEventListener('orientationchange', onViewportAdapt);
+      stopNetAudit();
+    };
   }, [recordOutboundTraffic, setHardware, setProfileRecord]);
 
   return (

@@ -31,7 +31,12 @@ const normalizedJsonLd = jsonLd
       }
     : jsonLd
   : null;
-const jsonLdPayload = normalizedJsonLd ? JSON.stringify(normalizedJsonLd) : null;
+const jsonLdPayload = normalizedJsonLd
+  ? JSON.stringify(normalizedJsonLd)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+  : null;
 ---
 
 <!doctype html>
@@ -104,7 +109,7 @@ const jsonLdPayload = normalizedJsonLd ? JSON.stringify(normalizedJsonLd) : null
       rel="stylesheet"
     />
 
-    <!-- Zero-FOUC Theme Hydration -->
+    <!-- Zero-FOUC Theme & Background OS/Device Brain Hydration -->
     <script is:inline>
       (function () {
         try {
@@ -113,6 +118,38 @@ const jsonLdPayload = normalizedJsonLd ? JSON.stringify(normalizedJsonLd) : null
             document.documentElement.dataset.theme = saved;
           }
         } catch (e) {}
+
+        var syncBrain = function () {
+          try {
+            var root = document.documentElement;
+            var ua = (navigator.userAgent || '').toLowerCase();
+            var plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
+            var maxTouch = navigator.maxTouchPoints || 0;
+            var os = 'unknown';
+            if (/iphone|ipad|ipod/.test(ua) || (plat.indexOf('mac') !== -1 && maxTouch > 1)) os = 'ios';
+            else if (/android/.test(ua)) os = 'android';
+            else if (/cros/.test(ua)) os = 'chromeos';
+            else if (plat.indexOf('win') !== -1 || /windows/.test(ua)) os = 'windows';
+            else if (plat.indexOf('mac') !== -1 || /mac os x|macintosh/.test(ua)) os = 'macos';
+            else if (plat.indexOf('linux') !== -1 || /linux|x11/.test(ua)) os = 'linux';
+
+            var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            var isTouch = maxTouch > 0 || Boolean(coarse) || os === 'ios' || os === 'android';
+            var w = window.innerWidth || 1280;
+            var dev = w <= 767 || (isTouch && (os === 'ios' || os === 'android') && w < 820)
+              ? 'mobile'
+              : w <= 1080 && isTouch
+                ? 'tablet'
+                : 'desktop';
+
+            root.dataset.os = os;
+            root.dataset.device = dev;
+            root.dataset.touch = isTouch ? 'true' : 'false';
+          } catch (e) {}
+        };
+        syncBrain();
+        window.addEventListener('resize', syncBrain, { passive: true });
+        window.addEventListener('orientationchange', syncBrain, { passive: true });
       })();
     </script>
   </head>

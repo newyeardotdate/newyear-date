@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch';
 import { z } from 'zod';
 import { TOOLS_MANIFEST, getToolById } from '../registry/tools.manifest';
+import { stripUnsafeKeys } from '../utils/sanitize';
 import {
   MAX_VIBE_STEPS,
   clampToolParams,
@@ -512,10 +513,10 @@ export function decodeVibeShareHash(hashString: string): VibeDashboardPlan | nul
       : clean.startsWith('r=')
         ? clean.slice(2)
         : '';
-  if (!rawEncoded) return null;
+  if (!rawEncoded || rawEncoded.length > 16_384) return null;
 
   try {
-    const parsed = JSON.parse(decodeUtf8Base64Url(rawEncoded)) as unknown;
+    const parsed = stripUnsafeKeys(JSON.parse(decodeUtf8Base64Url(rawEncoded)) as unknown);
     const now = Date.now();
 
     if (Array.isArray(parsed)) {
@@ -589,8 +590,9 @@ export function serializeDashboardJson(plan: VibeDashboardPlan): string {
 }
 
 export function parseDashboardJson(rawJson: string): VibeDashboardPlan | null {
+  if (!rawJson || rawJson.length > 256_000) return null;
   try {
-    const parsed = JSON.parse(rawJson);
+    const parsed = stripUnsafeKeys(JSON.parse(rawJson));
     const validated = VibeDashboardExportSchema.safeParse(parsed);
     if (!validated.success) return null;
     const steps = resolvePipelineBridges(validated.data.steps);

@@ -387,129 +387,43 @@ const jsonLd = [
         </div>
       </section>
 
-      <!-- 3. Graphical Point A -> Point Z Mind Map SVG -->
+      <!-- 3. Single End-to-End Wireframed Architecture Blueprint Image -->
       <section
-        aria-label="Graphical Point A to Point Z System Mind Map"
+        aria-label="Wireframed Point A to Point Z System Architecture Diagram"
         style="width:min(1120px,100%);padding:22px 24px;border-radius:22px;background:var(--bg-surface);backdrop-filter:blur(26px) saturate(1.75);border:1px solid var(--border-subtle);box-shadow:var(--shadow-spatial);display:flex;flex-direction:column;gap:14px;"
       >
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
           <h2 style="margin:0;font-size:1.18rem;font-weight:700;">
-            Graphical System Mind Map{' '}
+            Wireframed System Architecture Blueprint{' '}
             <span class="font-cursive" style="font-size:1.35rem;">(Point A → Point Z)</span>
           </h2>
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">
-            100% Client Execution · 4 Architectural Quadrants · 26 Nodes
-          </span>
-        </div>
-
-        <div
-          style="width:100%;overflow-x:auto;border-radius:16px;background:var(--bg-elevated);border:1px solid var(--border-subtle);padding:12px;"
-        >
-          <svg
-            viewBox="0 0 1120 640"
-            width="100%"
-            role="img"
-            aria-label="Mind map connecting Astro edge delivery, CPU Worker Rack, WebGPU Qwen 2.5 and Llama 3.2 AI Capacitor, and Zero-Upload Crypto Output"
-            style="min-width:780px;height:auto;display:block;"
+          <a
+            href="/architecture-wireframe-a-z.png"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mono"
+            style="font-size:0.74rem;color:var(--hint);font-weight:700;text-decoration:none;"
           >
-            <defs>
-              <linearGradient id="arch-hub-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#D62436" />
-                <stop offset="100%" stop-color="#8B111E" />
-              </linearGradient>
-              <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C2B" opacity="0.7" />
-              </marker>
-            </defs>
-
-            <!-- Mind Map Branch Connectors -->
-            <path d="M 560 280 C 420 260, 360 155, 290 135" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
-            <path d="M 560 350 C 420 375, 360 475, 290 495" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
-            <path d="M 560 280 C 700 260, 760 155, 830 135" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
-            <path d="M 560 350 C 700 375, 760 475, 830 495" fill="none" stroke="#B91C2B" stroke-width="2.2" stroke-opacity="0.55" marker-end="url(#arch-arrow)" />
-
-            <!-- Horizontal Bus Spine -->
-            <line x1="290" y1="318" x2="830" y2="318" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="6 6" stroke-width="1.5" />
-
-            <!-- Quadrant 1 (Top-Left): A-D Ingress -->
-            <g transform="translate(24,24)">
-              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
-              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT I · POINT A → D</text>
-              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">Edge Static &amp; Zero-Copy Ingest</text>
-              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">A · Astro SSG (661 Static HTML Routes)</text>
-              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">B · COOP/COEP + Ad-Isolated Strict CSP</text>
-              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">C · Service Worker Cache (/sw.js Offline)</text>
-              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">D · OmniDrop Magic Bytes + ArrayBuffer</text>
-            </g>
-
-            <!-- Quadrant 2 (Bottom-Left): E-J CPU Rack -->
-            <g transform="translate(24,398)">
-              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
-              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT II · POINT E → J</text>
-              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">Multi-Lane CPU Worker Rack</text>
-              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">E · Adaptive 2–4 Lane Worker Scheduler</text>
-              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">F · pdf-lib + Canvas Binary PDF Suite</text>
-              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">G · DuckDB-WASM Columnar OLAP Studio</text>
-              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">H–J · FFmpeg.wasm · Tesseract OCR · Guard</text>
-            </g>
-
-            <!-- Quadrant 3 (Top-Right): K-Q WebGPU AI Capacitor -->
-            <g transform="translate(766,24)">
-              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
-              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT III · POINT K → Q</text>
-              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">WebGPU AI Capacitor &amp; RAG</text>
-              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">K–L · GPU Probe &amp; q4f16_1 ⇄ q4f32_1 Route</text>
-              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">M · Qwen 2.5 (0.5–3B) &amp; Llama 3.2 Weights</text>
-              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">N–P · MiniSearch + q8 Neural Vector RAG</text>
-              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(185,28,43,0.08)" />
-              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">Q · Zod Tool/SQL/FFmpeg Action Router</text>
-            </g>
-
-            <!-- Quadrant 4 (Bottom-Right): R-Z DAG, Crypto & Verification -->
-            <g transform="translate(766,398)">
-              <rect width="330" height="218" rx="18" fill="var(--bg-surface, #ffffff)" stroke="rgba(185,28,43,0.32)" stroke-width="1.5" />
-              <text x="18" y="30" fill="#B91C2B" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">QUADRANT IV · POINT R → Z</text>
-              <text x="18" y="52" fill="currentColor" font-size="16" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">DAG Recipes, Crypto &amp; Proof</text>
-              <rect x="18" y="70" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="89" fill="currentColor" font-size="12" font-weight="600">R–S · #r= Fragment DAG + Type Port Graph</text>
-              <rect x="18" y="106" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="125" fill="currentColor" font-size="12" font-weight="600">T–V · AES-256 Vault · EXIF/Secret Scrubbers</text>
-              <rect x="18" y="142" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="161" fill="currentColor" font-size="12" font-weight="600">W–X · Sandboxed Ad Frame · 800-Pkg SPDX</text>
-              <rect x="18" y="178" width="294" height="30" rx="8" fill="rgba(120,120,130,0.1)" />
-              <text x="28" y="197" fill="currentColor" font-size="12" font-weight="600">Y–Z · Blob Export · Playwright 0-Byte Egress</text>
-            </g>
-
-            <!-- Central Sovereign Browser Core Hub -->
-            <g transform="translate(390,234)">
-              <rect width="340" height="172" rx="26" fill="url(#arch-hub-grad)" />
-              <text x="170" y="38" text-anchor="middle" fill="#FFE6E9" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">
-                SOVEREIGN BROWSER CORE
-              </text>
-              <text x="170" y="68" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">
-                newyear.date
-              </text>
-              <text x="170" y="94" text-anchor="middle" fill="#FFD6DC" font-size="13" font-weight="600">
-                {TOOLS_MANIFEST.length} Tools · 0.00 Bytes Sent
-              </text>
-              <rect x="28" y="114" width="284" height="38" rx="11" fill="rgba(0,0,0,0.24)" />
-              <text x="170" y="138" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">
-                RAM · Workers · WebGPU · OPFS · 100% Free
-              </text>
-            </g>
-          </svg>
+            Open Full Resolution PNG ↗
+          </a>
         </div>
+
+        <a
+          href="/architecture-wireframe-a-z.png"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:block;width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--border-strong);background:#0d0e11;box-shadow:var(--shadow-card);"
+        >
+          <img
+            src="/architecture-wireframe-a-z.png"
+            alt="Wireframed end-to-end technical system architecture of newyear.date from Point A to Point Z showing user UI, RAM ArrayBuffers, CPU Worker Rack, WebGPU AI Capacitor, Offline Hybrid RAG, and Zero-Upload verification"
+            loading="eager"
+            style="width:100%;height:auto;display:block;"
+          />
+        </a>
+        <p style="margin:0;font-size:0.77rem;color:var(--text-muted);">
+          Single end-to-end wireframed schematic tracing every stage from browser edge delivery and RAM ingestion through the multi-lane CPU Rack, WebGPU Qwen 2.5 / Llama 3.2 AI Capacitor, and verifiable 0.00 Bytes output. Tap image to inspect full-resolution blueprint.
+        </p>
       </section>
 
       <!-- 4. Detailed Point A to Point Z Breakdown -->

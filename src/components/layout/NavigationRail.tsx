@@ -49,7 +49,7 @@ export const NavigationRail: React.FC = () => {
           }}
         >
           <StudioHomeIcon size={18} />
-          {railExpanded && <span>Home</span>}
+          <span className="rail-label">Home</span>
         </button>
 
         <button
@@ -60,7 +60,7 @@ export const NavigationRail: React.FC = () => {
           onClick={() => setActiveStudioView('vibe')}
         >
           <VibeFlowIcon size={18} />
-          {railExpanded && <span>Vibe Flow</span>}
+          <span className="rail-label">Vibe Flow</span>
         </button>
 
         <button
@@ -71,14 +71,12 @@ export const NavigationRail: React.FC = () => {
           onClick={() => setActiveStudioView('folders')}
         >
           <FolderDrawerIcon size={18} />
-          {railExpanded && (
-            <span style={{ display: 'flex', justifyContent: 'space-between', flex: 1 }}>
-              <span>Folders</span>
-              <span className="mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
-                {folders.length}
-              </span>
+          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
+            <span>Folders</span>
+            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
+              {folders.length}
             </span>
-          )}
+          </span>
         </button>
 
         <button
@@ -92,14 +90,12 @@ export const NavigationRail: React.FC = () => {
           }}
         >
           <CatalogGridIcon size={18} />
-          {railExpanded && (
-            <span style={{ display: 'flex', justifyContent: 'space-between', flex: 1 }}>
-              <span>All Tools</span>
-              <span className="mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
-                {TOOLS_MANIFEST.length}
-              </span>
+          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
+            <span>All Tools</span>
+            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
+              {TOOLS_MANIFEST.length}
             </span>
-          )}
+          </span>
         </button>
 
         <button
@@ -110,7 +106,7 @@ export const NavigationRail: React.FC = () => {
           onClick={() => setActiveDrawer('pipeline')}
         >
           <PipelineBridgeIcon size={18} />
-          {railExpanded && <span>Multi-Step</span>}
+          <span className="rail-label">Multi-Step</span>
         </button>
 
         <button
@@ -121,14 +117,12 @@ export const NavigationRail: React.FC = () => {
           onClick={() => setActiveStudioView('favorites')}
         >
           <BookmarkStarIcon size={18} filled={favoriteIds.length > 0} />
-          {railExpanded && (
-            <span style={{ display: 'flex', justifyContent: 'space-between', flex: 1 }}>
-              <span>Saved</span>
-              <span className="mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
-                {favoriteIds.length}
-              </span>
+          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
+            <span>Saved</span>
+            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
+              {favoriteIds.length}
             </span>
-          )}
+          </span>
         </button>
 
         <button
@@ -139,14 +133,12 @@ export const NavigationRail: React.FC = () => {
           onClick={() => setActiveStudioView('recent')}
         >
           <HistoryClockIcon size={18} />
-          {railExpanded && (
-            <span style={{ display: 'flex', justifyContent: 'space-between', flex: 1 }}>
-              <span>Recent</span>
-              <span className="mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
-                {recentToolIds.length}
-              </span>
+          <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1 }}>
+            <span>Recent</span>
+            <span className="mono rail-count" style={{ fontSize: '0.72rem', opacity: 0.7 }}>
+              {recentToolIds.length}
             </span>
-          )}
+          </span>
         </button>
 
         <div className="rail-divider" />
@@ -182,14 +174,12 @@ export const NavigationRail: React.FC = () => {
               }}
             >
               <CategoryGlyph category={cat.id} size={16} />
-              {railExpanded && (
-                <span style={{ display: 'flex', justifyContent: 'space-between', flex: 1, fontSize: '0.8rem' }}>
-                  <span>{cat.shortLabel}</span>
-                  <span className="mono" style={{ fontSize: '0.7rem', opacity: 0.7 }}>
-                    {cat.count}
-                  </span>
+              <span className="rail-label" style={{ justifyContent: 'space-between', flex: 1, fontSize: '0.8rem' }}>
+                <span>{cat.shortLabel}</span>
+                <span className="mono rail-count" style={{ fontSize: '0.7rem', opacity: 0.7 }}>
+                  {cat.count}
                 </span>
-              )}
+              </span>
             </button>
           );
         })}
@@ -264,13 +254,13 @@ export const NavigationRail: React.FC = () => {
 
         <button
           type="button"
-          className="rail-item"
+          className="rail-item rail-collapse-btn"
           aria-expanded={railExpanded}
           title={railExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
           onClick={toggleRail}
         >
           <RailCollapseIcon expanded={railExpanded} size={18} />
-          {railExpanded && <span>Collapse</span>}
+          <span className="rail-label">Collapse</span>
         </button>
       </div>
     </nav>

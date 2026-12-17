@@ -1226,3 +1226,148 @@ h3,
     display: none !important;
   }
 }
+
+/* ─── OS & Device-Class Adaptive Responsive Rules (Mobile / Tablet / Desktop) ─── */
+html,
+body,
+.landing-shell,
+.studio-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.rail-label {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.studio-rail.is-expanded .rail-label {
+  display: inline-flex;
+}
+
+html[data-touch='true'] button,
+html[data-touch='true'] a.pill-btn,
+html[data-touch='true'] a.pill-btn-primary,
+html[data-touch='true'] .rail-item {
+  touch-action: manipulation;
+}
+
+html[data-device='mobile'] .kbd-hint {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .studio-rail,
+  .studio-rail.is-expanded {
+    border-radius: 16px;
+    gap: 4px;
+    scroll-snap-type: x proximity;
+  }
+
+  .studio-rail .rail-label {
+    display: inline-flex;
+  }
+
+  .studio-rail .rail-count,
+  .studio-rail .rail-divider,
+  .studio-rail .rail-collapse-btn {
+    display: none;
+  }
+
+  .studio-rail .rail-item {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 12px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-shell {
+    padding: 12px 12px 32px;
+    gap: 18px;
+  }
+
+  .landing-nav {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .landing-nav nav,
+  .landing-nav > div {
+    max-width: 100%;
+  }
+
+  .studio-header {
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+
+  .header-right {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+
+  .header-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .telemetry-os-prefix {
+    display: none;
+  }
+
+  .studio-canvas {
+    border-radius: 18px;
+  }
+
+  .studio-canvas-scroll,
+  .studio-canvas.has-right-panel .studio-canvas-scroll {
+    padding: 14px 12px 18px;
+  }
+
+  .friendly-dropzone {
+    padding: 18px 12px;
+  }
+
+  .inspector-card {
+    padding: 14px 12px;
+  }
+
+  .studio-right-panel {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    max-height: 82dvh;
+    border-radius: 20px;
+  }
+
+  .panel-seg-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .panel-seg-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .panel-header .icon-circle-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Prevent iOS Safari automatic zoom when focusing form inputs */
+  html[data-os='ios'] input,
+  html[data-os='ios'] textarea,
+  html[data-os='ios'] select,
+  .header-search-input,
+  .panel-footer-input {
+    font-size: 16px;
+  }
+}
