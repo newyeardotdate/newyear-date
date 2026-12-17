@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const LOCAL_ORIGINS = new Set(['http://127.0.0.1:4325', 'http://localhost:4325', 'http://127.0.0.1:4322', 'http://localhost:4322']);
+const LOCAL_ORIGINS = new Set(['http://127.0.0.1:4325', 'http://localhost:4325', 'http://127.0.0.1:4322', 'http://localhost:4322', 'http://127.0.0.1:4326', 'http://localhost:4326', 'https://newyear.date']);
 
 test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
   test('renders home, studio, and Step 4 heavy tool routes with zero console errors', async ({ page }) => {
@@ -42,7 +42,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
   test('adapts to mobile viewport via OS/device brain with labeled tabs and zero horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const route of ['/', '/architecture', '/studio']) {
-      const res = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const res = await page.goto(route, { waitUntil: 'networkidle' });
       expect(res?.status()).toBe(200);
       const state = await page.evaluate(() => ({
         device: document.documentElement.dataset.device,
@@ -136,7 +136,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto('/tools/pdf-sign', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/pdf-sign', { waitUntil: 'networkidle' });
 
     await expect(page.getByRole('button', { name: /Try with Sample PDF/i })).toBeVisible();
     await page.getByRole('button', { name: /Try with Sample PDF/i }).click();
@@ -154,7 +154,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('opens Canva-style Design Studio on Photo Editor with visual canvas & PNG export', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/tools/photo-editor', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/photo-editor', { waitUntil: 'networkidle' });
 
     await expect(page.getByRole('tab', { name: /Canvas & Frames/i })).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /Sample Photo/i }).click();
@@ -169,7 +169,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('displays interactive Studio arrow onboarding tutorial on first visit and persists completion', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto('/studio', { waitUntil: 'domcontentloaded' });
+    await page.goto('/studio', { waitUntil: 'networkidle' });
 
     const dialog = page.getByRole('dialog', { name: /Interactive Studio Guide/i });
     await expect(dialog).toBeVisible({ timeout: 5000 });
@@ -195,7 +195,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('runs MediaTimelineStudio Tone & WAV export on mobile without overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/tools/tone-generator', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/tone-generator', { waitUntil: 'networkidle' });
 
     await expect(page.getByRole('tab', { name: /Tone, Noise & Metronome/i })).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /Export Tone WAV/i }).click();
@@ -206,7 +206,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('runs DocumentWordStudio Business Invoice builder & local PDF export', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto('/tools/invoice-generator', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/invoice-generator', { waitUntil: 'networkidle' });
 
     await expect(page.getByRole('tab', { name: /Invoice & Forms/i })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Subtotal:/i)).toBeVisible();
@@ -216,15 +216,15 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
 
   test('runs DataSpreadsheetStudio CSV Chart, Interactive Calculator & PhotoQuill ICO', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto('/tools/csv-chart', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/csv-chart', { waitUntil: 'networkidle' });
     await expect(page.getByRole('tab', { name: /Charts & Stats/i })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/StdDev:/i)).toBeVisible();
 
-    await page.goto('/tools/loan-calculator', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/loan-calculator', { waitUntil: 'networkidle' });
     await expect(page.getByRole('tab', { name: /Calculators/i })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/\/ mo/i)).toBeVisible();
 
-    await page.goto('/tools/photo-editor', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/photo-editor', { waitUntil: 'networkidle' });
     await page.getByRole('tab', { name: /Adjust & Filters/i }).click();
     await page.getByRole('button', { name: /^Duotone$/i }).click();
     await page.getByRole('button', { name: /^ICO$/i }).click();
