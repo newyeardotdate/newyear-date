@@ -428,26 +428,28 @@ export async function runFfmpegWasmTask(
     onProgress?.({ stage: 'Mounting media into WASM virtual FS...', progress: 15 });
     await ff.writeFile(safeInput, await fetchFile(file));
 
-    const exitCode = await ff.exec(plan.args);
-    if (exitCode !== 0) {
-      throw new Error(`FFmpeg exited with status ${exitCode}`);
+    try {
+      const exitCode = await ff.exec(plan.args);
+      if (exitCode !== 0) {
+        throw new Error(`FFmpeg exited with status ${exitCode}`);
+      }
+
+      const data = await ff.readFile(outInternalName);
+      const bytes = data instanceof Uint8Array ? data : new TextEncoder().encode(String(data));
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      const outFile = new File([copy], plan.outputName, { type: plan.outputMime });
+
+      onProgress?.({ stage: 'Media export ready', progress: 100 });
+      return {
+        file: outFile,
+        commandPreview: `ffmpeg ${plan.args.join(' ')}`,
+        summary: plan.summary,
+      };
+    } finally {
+      await ff.deleteFile(safeInput).catch(() => {});
+      await ff.deleteFile(outInternalName).catch(() => {});
     }
-
-    const data = await ff.readFile(outInternalName);
-    const bytes = data instanceof Uint8Array ? data : new TextEncoder().encode(String(data));
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    const outFile = new File([copy], plan.outputName, { type: plan.outputMime });
-
-    await ff.deleteFile(safeInput).catch(() => {});
-    await ff.deleteFile(outInternalName).catch(() => {});
-
-    onProgress?.({ stage: 'Media export ready', progress: 100 });
-    return {
-      file: outFile,
-      commandPreview: `ffmpeg ${plan.args.join(' ')}`,
-      summary: plan.summary,
-    };
   } finally {
     ff.off('progress', progressHandler);
   }

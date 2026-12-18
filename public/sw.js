@@ -1,7 +1,7 @@
 // Offline-first App-Shell & Immutable Asset Service Worker for newyear.date PWA (Step 5)
 // Caches the static shell, manifests, icons, and hashed /_astro/* chunks cleanly in Cache Storage
 // while preserving strict 0-upload client-side tool execution offline.
-const SHELL_CACHE = 'newyear-shell-v14';
+const SHELL_CACHE = 'newyear-shell-v15';
 const PRECACHE_URLS = [
   '/',
   '/studio',
@@ -83,18 +83,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigations & pages: Network-first with offline cache fallback
+  // HTML navigations & pages: Network-first with offline cache fallback (keyed cleanly without query string)
+  const navKey = url.origin + url.pathname;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
         if (res.ok && event.request.mode === 'navigate') {
           const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+          caches.open(SHELL_CACHE).then((c) => c.put(navKey, copy)).catch(() => {});
         }
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request);
+        const cached = await caches.match(navKey);
         if (cached) return cached;
         if (event.request.mode === 'navigate') {
           return (await caches.match('/studio')) || (await caches.match('/'));

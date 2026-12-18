@@ -519,6 +519,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   const inlineSupported = supportsInlineRunner(tool);
 
   const [input, setInput] = useState(() => initialText ?? getDefaultInputForTool(tool.slug));
+  const [templatedText, setTemplatedText] = useState<string | undefined>(initialText);
   const [output, setOutput] = useState('');
   const [svgPreview, setSvgPreview] = useState('');
   const [copied, setCopied] = useState(false);
@@ -565,18 +566,19 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   useEffect(() => {
     if (prefillInputText !== null) {
       setInput(prefillInputText);
+      setTemplatedText(prefillInputText);
       setPrefillInputText(null);
     }
   }, [prefillInputText, setPrefillInputText]);
 
-  // Read small CSV preview when a CSV file is dropped
+  // Read CSV preview (up to 2 MB locally; avoids truncating everyday datasets)
   useEffect(() => {
     const first = loadedFiles[0];
     if (first && (first.name.toLowerCase().endsWith('.csv') || first.type.includes('csv'))) {
-      void first.slice(0, 8192).text().then((txt) => {
+      void first.slice(0, 2 * 1024 * 1024).text().then((txt) => {
         setCsvFileText(txt);
         if (tool.slug.includes('csv')) setInput(txt);
-      });
+      }).catch(() => {});
     } else {
       setCsvFileText('');
     }
@@ -624,19 +626,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
     addInputItems([item]);
   };
 
-  const guardOfflineProcess = (): boolean => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      const msg = 'Connect to the internet to run this process';
-      setWorkerError(msg);
-      setOutput('');
-      announce(msg);
-      return true;
-    }
-    return false;
-  };
-
   const runWorkerTool = async () => {
-    if (guardOfflineProcess()) return;
     setWorkerError('');
     revokePreviewOnly();
     setBusy(true);
@@ -697,13 +687,18 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
           fileHash: `${tool.id}-${loadedFiles.map((f) => f.name + f.size).join(',')}`,
         });
       }
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        const msg = err instanceof Error ? err.message : 'Local processing failed.';
+        setWorkerError(msg);
+        announce(msg);
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const runTransform = async () => {
-    if (guardOfflineProcess()) return;
     setWorkerError('');
     const s = tool.slug;
     setSvgPreview('');
@@ -1232,7 +1227,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   if (studioFamily === 'word-studio') {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Word &amp; Document Studio...</div>}>
-        <DocumentWordStudio tool={tool} loadedFiles={loadedFiles} initialText={initialText} onSuccess={handleHeavySuccess} />
+        <DocumentWordStudio tool={tool} loadedFiles={loadedFiles} initialText={templatedText} onSuccess={handleHeavySuccess} />
       </Suspense>
     );
   }
@@ -1240,7 +1235,7 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   if (studioFamily === 'data-studio' && !inlineSupported) {
     return (
       <Suspense fallback={<div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loading Spreadsheet &amp; Data Studio...</div>}>
-        <DataSpreadsheetStudio tool={tool} loadedFiles={loadedFiles} initialText={initialText} onSuccess={handleHeavySuccess} />
+        <DataSpreadsheetStudio tool={tool} loadedFiles={loadedFiles} initialText={templatedText} onSuccess={handleHeavySuccess} />
       </Suspense>
     );
   }

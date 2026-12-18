@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { zipSync, unzipSync } from 'fflate';
-import { cleanCsvText, jsonToYaml, yamlToJson } from '@/engines/dev-data-engine';
+import { cleanCsvText, jsonToYaml, parseCsvRows, yamlToJson } from '@/engines/dev-data-engine';
 import { createDocumentPdf } from '@/engines/pdf-engine';
 import { extractXlsxAsCsv } from '@/engines/ooxml-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
@@ -56,14 +56,27 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
   }, [tool.slug]);
 
   useEffect(() => {
+    if (initialText) setRawInput(initialText);
+  }, [initialText]);
+
+  useEffect(() => {
     const first = loadedFiles[0];
     if (!first) return;
     if (first.name.toLowerCase().endsWith('.zip') || first.type.includes('zip')) {
       void first.arrayBuffer().then((buf) => {
-        const entries = unzipSync(new Uint8Array(buf));
+        let total = 0;
+        const entries = unzipSync(new Uint8Array(buf), {
+          filter: (f) => {
+            total += f.originalSize;
+            return f.originalSize <= 25 * 1024 * 1024 && total <= 50 * 1024 * 1024;
+          },
+        });
         setZipEntries(Object.entries(entries).map(([name, data]) => ({ name, bytes: data.byteLength, data })));
+        setFileReport('');
         setTab('archive');
-      }).catch(() => {});
+      }).catch((err) => {
+        setFileReport(err instanceof Error ? err.message : 'Unable to unpack ZIP archive.');
+      });
       return;
     }
     if (first.name.toLowerCase().endsWith('.xlsx')) {
@@ -71,29 +84,36 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
         const csv = extractXlsxAsCsv(buf);
         if (csv) {
           setRawInput(csv);
+          setFileReport('');
           setTab('table');
         }
-      }).catch(() => {});
+      }).catch((err) => {
+        setFileReport(err instanceof Error ? err.message : 'Unable to parse .xlsx workbook.');
+      });
       return;
     }
     if (first.type.startsWith('text/') || /\.(csv|tsv|json|ya?ml|xml|toml|har|sql)$/i.test(first.name)) {
-      void first.slice(0, 524288).text().then((txt) => {
+      const cap = 2 * 1024 * 1024;
+      void first.slice(0, cap).text().then((txt) => {
         setRawInput(txt);
-      }).catch(() => {});
+        setFileReport(first.size > cap ? `Notice: loaded first 2 MB of ${(first.size / (1024 * 1024)).toFixed(1)} MB file.` : '');
+      }).catch((err) => {
+        setFileReport(err instanceof Error ? err.message : 'Unable to read text file.');
+      });
     } else {
       void first.arrayBuffer().then(async (buf) => {
         const digest = await crypto.subtle.digest('SHA-256', buf);
         const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
         setFileReport(`File: ${first.name}\nType: ${first.type || 'Binary'}\nSize: ${(first.size / 1024).toFixed(2)} KB (${first.size.toLocaleString()} B)\nSHA-256: ${hex}`);
         setTab('archive');
-      }).catch(() => {});
+      }).catch((err) => {
+        setFileReport(err instanceof Error ? err.message : 'Unable to inspect binary file.');
+      });
     }
   }, [loadedFiles]);
 
   const tableData = useMemo(() => {
-    const lines = rawInput.trim().split(/\r?\n/).filter(Boolean);
-    const delim = lines[0]?.includes('\t') ? '\t' : ',';
-    const rows = lines.map((line) => line.split(delim).map((cell) => cell.trim()));
+    const rows = parseCsvRows(rawInput);
     const headers = rows[0] ?? [];
     const filtered = rows.slice(1).filter((r) => !filterText.trim() || r.some((c) => c.toLowerCase().includes(filterText.toLowerCase())));
     const body =
@@ -122,7 +142,12 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
   }, [rawInput, filterText, sortCol, sortAsc]);
 
   const numericStats = useMemo(() => {
-    const nums = rawInput.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+    const nums: number[] = [];
+    for (const r of tableData.body) {
+      for (const c of r) {
+        if (/^-?\d+(?:\.\d+)?$/.test(c)) nums.push(Number(c));
+      }
+    }
     if (nums.length === 0) return null;
     const sorted = [...nums].sort((a, b) => a - b);
     const sum = nums.reduce((a, b) => a + b, 0);
@@ -138,7 +163,7 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
       median: median.toFixed(2),
       stdDev: Math.sqrt(variance).toFixed(2),
     };
-  }, [rawInput]);
+  }, [tableData]);
 
   const numericCols = useMemo(
     () =>
@@ -215,54 +240,60 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
       setConvertOut(`export interface DataRow {\n${fields.join('\n')}\n}`);
       return;
     }
+    const sqlCols = tableData.headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(', ');
     const sqlLines = tableData.body.map(
-      (r) => `INSERT INTO data_rows (${tableData.headers.join(', ')}) VALUES (${r.map((c) => `'${c.replace(/'/g, "''")}'`).join(', ')});`,
+      (r) => `INSERT INTO data_rows (${sqlCols}) VALUES (${r.map((c) => `'${c.replace(/'/g, "''")}'`).join(', ')});`,
     );
     setConvertOut(sqlLines.join('\n'));
   };
 
   const exportFile = async (kind: 'csv' | 'json' | 'pdf' | 'zip') => {
-    let blob: Blob;
-    let name = `${tool.slug}.${kind}`;
-    let mime = 'text/plain';
+    try {
+      let blob: Blob;
+      const name = `${tool.slug}.${kind}`;
+      let mime = 'text/plain';
 
-    if (kind === 'zip') {
-      const entries: Record<string, Uint8Array> = {};
-      if (loadedFiles.length > 0) {
-        for (let i = 0; i < loadedFiles.length; i++) {
-          const f = loadedFiles[i];
-          const fname = tool.slug.includes('rename') ? `file-${i + 1}-${f.name}` : f.name;
-          entries[fname] = new Uint8Array(await f.arrayBuffer());
+      if (kind === 'zip') {
+        const entries: Record<string, Uint8Array> = {};
+        if (loadedFiles.length > 0) {
+          for (let i = 0; i < loadedFiles.length; i++) {
+            const f = loadedFiles[i];
+            const fname = tool.slug.includes('rename') ? `file-${i + 1}-${f.name}` : f.name;
+            entries[fname] = new Uint8Array(await f.arrayBuffer());
+          }
+        } else {
+          entries['dataset.csv'] = new TextEncoder().encode(rawInput);
         }
+        const zipped = zipSync(entries);
+        mime = 'application/zip';
+        blob = new Blob([zipped as Uint8Array<ArrayBuffer>], { type: mime });
+      } else if (kind === 'pdf') {
+        const safeText = rawInput.replace(/[^\x20-\x7E\n\r\t]/g, '?');
+        const pdfBytes = await createDocumentPdf(tool.name, safeText);
+        mime = 'application/pdf';
+        blob = new Blob([pdfBytes as Uint8Array<ArrayBuffer>], { type: mime });
+      } else if (kind === 'json') {
+        mime = 'application/json';
+        const content = convertOut || JSON.stringify(tableData.body.map((r) => Object.fromEntries(tableData.headers.map((h, i) => [h, r[i] ?? '']))), null, 2);
+        blob = new Blob([content], { type: mime });
       } else {
-        entries['dataset.csv'] = new TextEncoder().encode(rawInput);
+        mime = 'text/csv';
+        blob = new Blob([rawInput], { type: mime });
       }
-      const zipped = zipSync(entries);
-      mime = 'application/zip';
-      blob = new Blob([zipped as Uint8Array<ArrayBuffer>], { type: mime });
-    } else if (kind === 'pdf') {
-      const pdfBytes = await createDocumentPdf(tool.name, rawInput);
-      mime = 'application/pdf';
-      blob = new Blob([pdfBytes as Uint8Array<ArrayBuffer>], { type: mime });
-    } else if (kind === 'json') {
-      mime = 'application/json';
-      const content = convertOut || JSON.stringify(tableData.body.map((r) => Object.fromEntries(tableData.headers.map((h, i) => [h, r[i] ?? '']))), null, 2);
-      blob = new Blob([content], { type: mime });
-    } else {
-      mime = 'text/csv';
-      blob = new Blob([rawInput], { type: mime });
-    }
 
-    const url = recordSessionResult({ name, mime, blob, toolId: tool.id });
-    setExportUrl(url);
-    setExportName(name);
-    setExportBytes(blob.size);
-    onSuccess({
-      msg: `Exported ${name} (${Math.max(1, Math.round(blob.size / 1024))} KB) cleanly.`,
-      inputBytes: rawInput.length,
-      outputBytes: blob.size,
-      fileHash: `${tool.id}-${blob.size}`,
-    });
+      const url = recordSessionResult({ name, mime, blob, toolId: tool.id });
+      setExportUrl(url);
+      setExportName(name);
+      setExportBytes(blob.size);
+      onSuccess({
+        msg: `Exported ${name} (${Math.max(1, Math.round(blob.size / 1024))} KB) cleanly.`,
+        inputBytes: rawInput.length,
+        outputBytes: blob.size,
+        fileHash: `${tool.id}-${blob.size}`,
+      });
+    } catch (err) {
+      setFileReport(err instanceof Error ? err.message : 'Export failed.');
+    }
   };
 
   return (

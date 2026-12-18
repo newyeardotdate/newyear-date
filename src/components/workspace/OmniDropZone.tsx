@@ -32,6 +32,7 @@ import {
 } from '@/state/workspace.store';
 import { ToolErrorBoundary } from '@/components/workspace/ToolErrorBoundary';
 import { ToolWorkbench } from '@/components/workspace/ToolWorkbench';
+import { VisualTemplatesShowcase } from '@/components/workspace/VisualTemplatesShowcase';
 
 const STUDIO_LAUNCHERS: {
   id: string;
@@ -603,6 +604,8 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
               ))}
             </div>
           </div>
+
+          <VisualTemplatesShowcase />
 
           {dashboardPrefs.sectionOrder
             .filter((secId) => !dashboardPrefs.hiddenSections.includes(secId))

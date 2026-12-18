@@ -25,7 +25,7 @@ import type {
   ForgeAiHardwareReport,
   ForgeAiTurnResult,
 } from '@/ai/orchestrator/forgeai-client';
-import { FORGE_MODEL_TIERS, type ForgeLlmTier } from '@/ai/workers/llm.worker';
+import { FORGE_MODEL_TIERS, type ForgeLlmTier } from '@/ai/models';
 import { smartSearchForBeginners } from '@/registry/problem-matcher';
 import {
   BADGE_CATALOG,

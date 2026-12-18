@@ -135,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v14');
+    expect(swText).toContain('newyear-shell-v15');
 
     const workerRes = await request.get('/pdf.worker.min.mjs');
     expect(workerRes.status()).toBe(200);
@@ -284,7 +284,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     }
 
     // Verify Media Timeline opens Timeline & Audio Editor tab directly
-    await page.getByRole('button', { name: /Media Timeline/i }).click();
+    await page.locator('.studio-launcher-grid').getByRole('button', { name: /Media Timeline/i }).click();
     await expect(page.getByRole('tab', { name: /Timeline & Audio Editor/i })).toBeVisible({ timeout: 10000 });
     // Verify in-card Home button works too
     await page.locator('[aria-label="Active Tool Workspace"]').getByRole('button', { name: /^Home$/i }).click();
@@ -299,7 +299,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     // Verify Mobile Dock Home returns from an open tool back to Studio Home
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/studio', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /Media Timeline/i }).click();
+    await page.locator('.studio-launcher-grid').getByRole('button', { name: /Media Timeline/i }).click();
     await expect(page.getByRole('tab', { name: /Timeline & Audio Editor/i })).toBeVisible({ timeout: 10000 });
     await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Home' }).click();
     await expect(page.getByRole('heading', { name: /What will you create today\?/i })).toBeVisible();
@@ -378,5 +378,28 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     await expect(page.getByRole('button', { name: /Inspect JWT/i })).toBeVisible({ timeout: 10000 });
     await page.getByRole('tab', { name: /QR & Barcode/i }).click();
     await expect(page.getByRole('button', { name: /Wi-Fi Network QR/i })).toBeVisible();
+  });
+
+  test('verifies audit fixes (h1, 404 noindex, no AdSense on studio) & Popular Visual Templates 1-click launch', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+
+    // 1. Static H1 on tool pages & no AdSense script on /studio or /tools/*
+    await page.goto('/tools/pdf-compress', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h1')).toContainText(/Compress PDF/i);
+    await expect(page.locator('script[src*="adsbygoogle.js"]')).toHaveCount(0);
+
+    // 2. 404 has noindex meta
+    const res404 = await page.goto('/404', { waitUntil: 'domcontentloaded' });
+    expect(res404?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+
+    // 3. Popular Visual Templates on /studio launches prefilled SaaS MRR & Churn Profiler
+    await page.goto('/studio', { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.setItem('newyear_studio_tour_v1', 'done'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByText(/Popular Visual Templates/i)).toBeVisible({ timeout: 10000 });
+    await page.locator('.template-visual-card', { hasText: 'SaaS MRR & Churn Profiler' }).click();
+    await expect(page.locator('[aria-label="Active Tool Workspace"]')).toContainText(/CSV Charts/i, { timeout: 10000 });
+    await expect(page.getByText(/27600/).first()).toBeVisible();
   });
 });

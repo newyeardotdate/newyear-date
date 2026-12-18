@@ -1,15 +1,15 @@
 # Cloudflare Pages selective isolation & caching headers (newyear.date)
 # Selective COOP/COEP on multi-threaded WASM routes so SharedArrayBuffer works
 # cleanly across worker-heavy tools.
-/video-trim/*
+/tools/video-trim*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
-/csv-sql/*
+/tools/csv-*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
-/local-ai/*
+/tools/local-*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 

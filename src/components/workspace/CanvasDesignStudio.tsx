@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { imagesToPdf } from '@/engines/pdf-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore } from '@/state/workspace.store';
@@ -271,10 +271,11 @@ function applyToneCurveAndChromaPass(
     opts.warmth !== 0 ||
     opts.chromaKnockout;
 
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const d = imgData.data;
+  if (!needsPixelEdit && !histCanvas) return;
 
   if (needsPixelEdit) {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
     const lut = new Uint8ClampedArray(256);
     for (let x = 0; x < 256; x++) {
       const t = x / 255;
@@ -292,18 +293,21 @@ function applyToneCurveAndChromaPass(
     const keyB = d[2];
     const warmShift = opts.warmth * 0.65;
     for (let i = 0; i < d.length; i += 4) {
-      let r = lut[d[i]];
-      let g = lut[d[i + 1]];
-      let b = lut[d[i + 2]];
-      if (warmShift !== 0) {
-        r = Math.max(0, Math.min(255, Math.round(r + warmShift)));
-        b = Math.max(0, Math.min(255, Math.round(b - warmShift)));
-      }
+      const rawR = d[i];
+      const rawG = d[i + 1];
+      const rawB = d[i + 2];
       if (opts.chromaKnockout) {
-        const dist = Math.abs(r - keyR) + Math.abs(g - keyG) + Math.abs(b - keyB);
+        const dist = Math.abs(rawR - keyR) + Math.abs(rawG - keyG) + Math.abs(rawB - keyB);
         if (dist <= opts.chromaTolerance * 2.6) {
           d[i + 3] = 0;
         }
+      }
+      let r = lut[rawR];
+      let g = lut[rawG];
+      let b = lut[rawB];
+      if (warmShift !== 0) {
+        r = Math.max(0, Math.min(255, Math.round(r + warmShift)));
+        b = Math.max(0, Math.min(255, Math.round(b - warmShift)));
       }
       d[i] = r;
       d[i + 1] = g;
@@ -313,24 +317,31 @@ function applyToneCurveAndChromaPass(
   }
 
   if (histCanvas) {
-    const bins = new Uint32Array(32);
-    const step = Math.max(4, Math.floor(d.length / (4 * 3200)) * 4);
-    for (let i = 0; i < d.length; i += step) {
-      if (d[i + 3] < 16) continue;
-      const lum = Math.min(31, Math.floor((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 8));
-      bins[lum]++;
-    }
-    const maxBin = Math.max(1, ...Array.from(bins));
-    const hCtx = histCanvas.getContext('2d');
-    if (hCtx) {
-      const hw = histCanvas.width;
-      const hh = histCanvas.height;
-      hCtx.clearRect(0, 0, hw, hh);
-      const bw = hw / 32;
-      for (let i = 0; i < 32; i++) {
-        const barH = Math.max(2, (bins[i] / maxBin) * (hh - 4));
-        hCtx.fillStyle = i < 10 ? '#64748B' : i > 21 ? '#B91C2B' : '#1D1D1F';
-        hCtx.fillRect(i * bw + 0.5, hh - barH, Math.max(1.5, bw - 1), barH);
+    const thumb = document.createElement('canvas');
+    thumb.width = 64;
+    thumb.height = 48;
+    const tCtx = thumb.getContext('2d');
+    if (tCtx) {
+      tCtx.drawImage(ctx.canvas, 0, 0, 64, 48);
+      const td = tCtx.getImageData(0, 0, 64, 48).data;
+      const bins = new Uint32Array(32);
+      for (let i = 0; i < td.length; i += 4) {
+        if (td[i + 3] < 16) continue;
+        const lum = Math.min(31, Math.floor((0.299 * td[i] + 0.587 * td[i + 1] + 0.114 * td[i + 2]) / 8));
+        bins[lum]++;
+      }
+      const maxBin = Math.max(1, ...Array.from(bins));
+      const hCtx = histCanvas.getContext('2d');
+      if (hCtx) {
+        const hw = histCanvas.width;
+        const hh = histCanvas.height;
+        hCtx.clearRect(0, 0, hw, hh);
+        const bw = hw / 32;
+        for (let i = 0; i < 32; i++) {
+          const barH = Math.max(2, (bins[i] / maxBin) * (hh - 4));
+          hCtx.fillStyle = i < 10 ? '#64748B' : i > 21 ? '#B91C2B' : '#1D1D1F';
+          hCtx.fillRect(i * bw + 0.5, hh - barH, Math.max(1.5, bw - 1), barH);
+        }
       }
     }
   }
@@ -485,8 +496,29 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     redactions: RedactBox[];
     strokes: BrushStroke[];
   };
-  const [historyStack, setHistoryStack] = useState<CanvasSnapshot[]>([]);
-  const [historyIdx, setHistoryIdx] = useState(-1);
+  type HistoryAction =
+    | { type: 'push'; snap: CanvasSnapshot }
+    | { type: 'undo' }
+    | { type: 'redo' };
+
+  const [historyState, dispatchHistory] = useReducer(
+    (state: { stack: CanvasSnapshot[]; idx: number }, action: HistoryAction) => {
+      if (action.type === 'push') {
+        const curHead = state.stack[state.idx];
+        if (curHead && JSON.stringify(curHead) === JSON.stringify(action.snap)) return state;
+        const sliced = state.stack.slice(0, state.idx + 1);
+        const next = [...sliced, action.snap].slice(-25);
+        return { stack: next, idx: next.length - 1 };
+      }
+      if (action.type === 'undo') {
+        return state.idx > 0 ? { ...state, idx: state.idx - 1 } : state;
+      }
+      return state.idx < state.stack.length - 1 ? { ...state, idx: state.idx + 1 } : state;
+    },
+    { stack: [], idx: -1 },
+  );
+  const historyStack = historyState.stack;
+  const historyIdx = historyState.idx;
   const skipHistoryRef = useRef(false);
 
   const [loadedBitmap, setLoadedBitmap] = useState<HTMLImageElement | null>(null);
@@ -535,21 +567,13 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
       strokes,
     };
     const t = setTimeout(() => {
-      const serialized = JSON.stringify(snap);
-      setHistoryStack((prev) => {
-        const curHead = prev[historyIdx];
-        if (curHead && JSON.stringify(curHead) === serialized) return prev;
-        const sliced = prev.slice(0, historyIdx + 1);
-        const next = [...sliced, snap].slice(-25);
-        setHistoryIdx(next.length - 1);
-        return next;
-      });
+      dispatchHistory({ type: 'push', snap });
     }, 180);
     return () => clearTimeout(t);
   }, [
     presetId, bgId, frame, paddingPct, radiusPct, cropZoomPct, cropPanX, cropPanY,
     brightness, contrast, saturation, blurPx, sepiaPct, grayscalePct, invertPct,
-    hueDeg, pixelEffect, rotateDeg, flipH, textLayers, redactions, strokes, historyIdx,
+    hueDeg, pixelEffect, rotateDeg, flipH, textLayers, redactions, strokes,
   ]);
 
   const applyCanvasSnapshot = (snap: CanvasSnapshot) => {
@@ -580,16 +604,16 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
 
   const handleUndoCanvas = () => {
     if (historyIdx <= 0) return;
-    const nextIdx = historyIdx - 1;
-    setHistoryIdx(nextIdx);
-    applyCanvasSnapshot(historyStack[nextIdx]);
+    const target = historyStack[historyIdx - 1];
+    dispatchHistory({ type: 'undo' });
+    if (target) applyCanvasSnapshot(target);
   };
 
   const handleRedoCanvas = () => {
     if (historyIdx < 0 || historyIdx >= historyStack.length - 1) return;
-    const nextIdx = historyIdx + 1;
-    setHistoryIdx(nextIdx);
-    applyCanvasSnapshot(historyStack[nextIdx]);
+    const target = historyStack[historyIdx + 1];
+    dispatchHistory({ type: 'redo' });
+    if (target) applyCanvasSnapshot(target);
   };
 
   useEffect(() => {
@@ -643,9 +667,9 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     const c = canvasRef.current;
     if (!c) return;
     const { w, h } = targetDimensions;
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
 

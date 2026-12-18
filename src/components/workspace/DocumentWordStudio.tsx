@@ -134,21 +134,9 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
     setTab(defaultWordTab(tool.slug));
   }, [tool.slug]);
 
-  // Auto-load dropped text/markdown/html/csv file content into editor
   useEffect(() => {
-    const first = loadedFiles[0];
-    if (!first) return;
-    if (first.type.startsWith('text/') || /\.(md|txt|html?|csv|tex|srt|vtt|log)$/i.test(first.name)) {
-      void first
-        .slice(0, 262144)
-        .text()
-        .then((txt) => {
-          setDocTitle(first.name.replace(/\.[^.]+$/, ''));
-          setDocText(txt);
-        })
-        .catch(() => {});
-    }
-  }, [loadedFiles]);
+    if (initialText) setDocText(initialText);
+  }, [initialText]);
 
   const metrics = useMemo(() => {
     const words = docText.trim() ? docText.trim().split(/\s+/).length : 0;
@@ -180,8 +168,9 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
       .map((l) => l.split('|').map((c) => c.trim()))
       .filter((cols) => cols[0]);
     const items = rows.map((cols) => {
-      const qty = Math.max(1, Number(cols[1]) || 1);
-      const rate = Math.max(0, Number(cols[2]) || 0);
+      const parsedQty = Number(cols[1]);
+      const qty = Number.isFinite(parsedQty) ? Math.max(0, parsedQty) : 1;
+      const rate = Number(cols[2]) || 0;
       return { desc: cols[0], qty, rate, total: qty * rate };
     });
     const subtotal = items.reduce((s, r) => s + r.total, 0);
@@ -238,11 +227,13 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
           }
         })
         .catch((err) => setLoadedFileError(err instanceof Error ? err.message : 'Unable to parse .docx file.'));
-    } else if (first.type.startsWith('text/') || /\.(txt|md|html?|csv|json|log)$/i.test(first.name)) {
-      void first.slice(0, 524288).text().then((txt) => {
+    } else if (first.type.startsWith('text/') || /\.(txt|md|html?|csv|json|log|tex|srt|vtt)$/i.test(first.name)) {
+      const cap = 2 * 1024 * 1024;
+      void first.slice(0, cap).text().then((txt) => {
         setDocTitle(first.name.replace(/\.[^.]+$/, ''));
         setDocText(txt);
-      }).catch(() => {});
+        if (first.size > cap) setLoadedFileError(`Loaded first 2 MB of ${(first.size / (1024 * 1024)).toFixed(1)} MB file.`);
+      }).catch((err) => setLoadedFileError(err instanceof Error ? err.message : 'Unable to read text file.'));
     }
   }, [loadedFiles]);
 

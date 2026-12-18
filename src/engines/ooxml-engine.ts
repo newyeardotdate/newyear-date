@@ -18,11 +18,23 @@ function unescapeXml(str: string): string {
     .replace(/&amp;/g, '&');
 }
 
+const MAX_OOXML_UNZIP_BYTES = 40 * 1024 * 1024;
+
+function safeUnzipOoxml(buffer: ArrayBuffer): Record<string, Uint8Array> {
+  let total = 0;
+  return unzipSync(new Uint8Array(buffer), {
+    filter: (file) => {
+      total += file.originalSize;
+      return file.originalSize <= 25 * 1024 * 1024 && total <= MAX_OOXML_UNZIP_BYTES;
+    },
+  });
+}
+
 /**
  * Extracts readable paragraph text from a Microsoft Word (.docx) binary strictly in browser RAM.
  */
 export function extractDocxText(buffer: ArrayBuffer): string {
-  const files = unzipSync(new Uint8Array(buffer));
+  const files = safeUnzipOoxml(buffer);
   const docBytes = files['word/document.xml'];
   if (!docBytes) throw new Error('No word/document.xml found inside this .docx archive.');
   const xml = new TextDecoder('utf-8').decode(docBytes);
@@ -87,7 +99,7 @@ function colLettersToIdx(ref: string): number {
  * Extracts worksheet cells from an Excel (.xlsx) workbook into clean CSV rows locally.
  */
 export function extractXlsxAsCsv(buffer: ArrayBuffer): string {
-  const files = unzipSync(new Uint8Array(buffer));
+  const files = safeUnzipOoxml(buffer);
   const dec = new TextDecoder('utf-8');
 
   const sharedStrings: string[] = [];

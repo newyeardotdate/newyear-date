@@ -11,6 +11,8 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   lang?: string;
+  noindex?: boolean;
+  allowAds?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -21,6 +23,8 @@ const {
   ogType = 'website',
   ogImage = `${PRIMARY_ORIGIN}/og-card.png`,
   lang = 'en',
+  noindex = false,
+  allowAds = false,
   jsonLd,
 } = Astro.props;
 
@@ -49,8 +53,8 @@ const jsonLdPayload = normalizedJsonLd
     <title>{title}</title>
     <meta name="description" content={description} />
     {keywords && <meta name="keywords" content={keywords} />}
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <link rel="canonical" href={canonicalUrl} />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
     <link rel="alternate" type="text/plain" title="LLMs Context (llms.txt)" href="/llms.txt" />
     <link rel="alternate" type="text/plain" title="LLMs Full Reference (llms-full.txt)" href="/llms-full.txt" />
     <link rel="alternate" type="application/rss+xml" title="newyear.date Blog RSS" href="/rss.xml" />
@@ -104,11 +108,13 @@ const jsonLdPayload = normalizedJsonLd
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta name="google-adsense-account" content="ca-pub-6694142563334887" />
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6694142563334887"
-      crossorigin="anonymous"
-    ></script>
+    {allowAds && (
+      <script
+        async
+        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6694142563334887"
+        crossorigin="anonymous"
+      ></script>
+    )}
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playwrite+IT+Moderna:wght@400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"

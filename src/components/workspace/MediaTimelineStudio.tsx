@@ -180,6 +180,15 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
   const recChunksRef = useRef<Blob[]>([]);
   const previewStreamRef = useRef<MediaStream | null>(null);
   const camPreviewRef = useRef<HTMLVideoElement | null>(null);
+  const metroCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      void synthOscRef.current?.close().catch(() => {});
+      void metroCtxRef.current?.close().catch(() => {});
+      previewStreamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
 
   // Local TTS state
   const [ttsText, setTtsText] = useState('Welcome to newyear.date. Everything runs locally inside your browser with zero uploads.');
@@ -248,6 +257,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       setMediaSummary('');
       return;
     }
+    let cancelled = false;
     const u = URL.createObjectURL(mediaFile);
     setMediaUrl(u);
     setExportUrl(null);
@@ -257,11 +267,13 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
     void mediaFile
       .arrayBuffer()
       .then(async (buf) => {
+        if (cancelled) return;
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         try {
           const decoded = await ctx.decodeAudioData(buf.slice(0));
+          if (cancelled) return;
           decodedAudioRef.current = decoded;
           setDurationSec(decoded.duration);
           setTrimStart(0);
@@ -271,7 +283,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
           );
           redrawWaveformCanvas(decoded, waveView);
         } catch {
-          setMediaSummary(`${mediaFile.name} · ${(mediaFile.size / 1024).toFixed(1)} KB`);
+          if (!cancelled) setMediaSummary(`${mediaFile.name} · ${(mediaFile.size / 1024).toFixed(1)} KB`);
         } finally {
           await ctx.close().catch(() => {});
         }
@@ -279,18 +291,23 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       .catch(() => {});
 
     return () => {
+      cancelled = true;
       URL.revokeObjectURL(u);
     };
   }, [mediaFile]);
 
-  // Metronome loop
+  // Metronome loop (shared AudioContext)
   useEffect(() => {
     if (!metroOn) return;
     const intervalMs = Math.max(180, Math.round(60000 / Math.max(30, Math.min(260, bpm))));
     const timer = setInterval(() => {
       setBeatPulse((p) => !p);
       try {
-        const ctx = new AudioContext();
+        if (!metroCtxRef.current || metroCtxRef.current.state === 'closed') {
+          metroCtxRef.current = new AudioContext();
+        }
+        const ctx = metroCtxRef.current;
+        if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.frequency.value = 920;
@@ -299,7 +316,6 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
         osc.connect(gain).connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.07);
-        setTimeout(() => void ctx.close().catch(() => {}), 150);
       } catch {
         // ignore audio autoplay restriction
       }
@@ -312,10 +328,16 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
     setBusy(true);
     setErrorMsg('');
     try {
-      const buf = await mediaFile.arrayBuffer();
-      const ctx = new AudioContext();
-      const decoded = await ctx.decodeAudioData(buf);
-      await ctx.close();
+      let decoded = decodedAudioRef.current;
+      if (!decoded) {
+        const buf = await mediaFile.arrayBuffer();
+        const ctx = new AudioContext();
+        try {
+          decoded = await ctx.decodeAudioData(buf);
+        } finally {
+          await ctx.close().catch(() => {});
+        }
+      }
 
       const startSample = Math.max(0, Math.floor(trimStart * decoded.sampleRate));
       const endSample = Math.min(
@@ -342,14 +364,17 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       let activeLen = srcLen;
       let finalChans = rawChans;
       if (stripSilence) {
-        const winSamples = Math.max(1, Math.floor(decoded.sampleRate * 0.04));
+        const winSamples = Math.max(1, Math.floor(decoded.sampleRate * 0.05));
         const keepFlags = new Uint8Array(srcLen);
         for (let w = 0; w < srcLen; w += winSamples) {
           let peak = 0;
           const lim = Math.min(srcLen, w + winSamples);
-          for (let i = w; i < lim; i++) {
-            const v = Math.abs(rawChans[0][i]);
-            if (v > peak) peak = v;
+          for (let c = 0; c < rawChans.length; c++) {
+            const chData = rawChans[c];
+            for (let i = w; i < lim; i++) {
+              const v = Math.abs(chData[i]);
+              if (v > peak) peak = v;
+            }
           }
           if (peak >= 0.015) {
             keepFlags.fill(1, Math.max(0, w - winSamples), Math.min(srcLen, lim + winSamples));
@@ -359,11 +384,23 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
         for (let i = 0; i < srcLen; i++) if (keepFlags[i]) keptCount++;
         if (keptCount > Math.min(srcLen, decoded.sampleRate * 0.2)) {
           activeLen = keptCount;
+          const fadeSamples = Math.max(1, Math.floor(decoded.sampleRate * 0.006));
           finalChans = rawChans.map((ch) => {
             const compacted = new Float32Array(keptCount);
             let p = 0;
             for (let i = 0; i < srcLen; i++) {
-              if (keepFlags[i]) compacted[p++] = ch[i];
+              if (keepFlags[i]) {
+                let sample = ch[i];
+                if (i > 0 && !keepFlags[i - 1]) {
+                  sample *= 0.25;
+                } else if (i + 1 < srcLen && !keepFlags[i + 1]) {
+                  sample *= 0.25;
+                }
+                compacted[p++] = sample;
+              }
+            }
+            for (let k = 0; k < Math.min(fadeSamples, keptCount); k++) {
+              compacted[k] *= k / fadeSamples;
             }
             return compacted;
           });

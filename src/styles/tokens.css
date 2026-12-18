@@ -22,7 +22,7 @@
   --border-strong: rgba(170, 170, 170, 0.5);
   --text-primary: #1d1d1f;
   --text-secondary: #424245;
-  --text-muted: #6e6e73;
+  --text-muted: #58585d;
   --chrome-muted: #aaaaaa;
   --accent: #1d1d1f;
   --accent-2: #aaaaaa;
@@ -2168,4 +2168,47 @@ html[data-device='mobile'] .kbd-hint {
   gap: 8px;
   pointer-events: none;
   max-width: 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.templates-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.template-visual-card {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.template-visual-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.template-preview-canvas {
+  width: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
 }

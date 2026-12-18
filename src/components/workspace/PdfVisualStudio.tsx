@@ -19,6 +19,7 @@ if (typeof window !== 'undefined') {
 type StudioTab = 'pages' | 'sign' | 'edit' | 'stamp';
 type EditSubTool = 'select' | 'text' | 'highlight' | 'rect' | 'redact' | 'draw';
 type SignInputMode = 'draw' | 'type' | 'stamp' | 'upload';
+type LocalPdfOverlay = PdfVisualOverlay & { pageUid?: string };
 
 interface RenderedPageSlot {
   uid: string;
@@ -127,7 +128,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
   const [stripMeta, setStripMeta] = useState(tool.slug.includes('compress') || tool.slug.includes('metadata'));
 
   // Placed overlays + drag state
-  const [overlays, setOverlays] = useState<PdfVisualOverlay[]>([]);
+  const [overlays, setOverlays] = useState<LocalPdfOverlay[]>([]);
   const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>(null);
   const [drawStrokePts, setDrawStrokePts] = useState<{ xPct: number; yPct: number }[] | null>(null);
   const [draggingId, setDraggingId] = useState<{ id: string; offX: number; offY: number } | null>(null);
@@ -175,28 +176,42 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
 
         for (let docIdx = 0; docIdx < bufs.length; docIdx++) {
           const loadingTask = pdfjsLib.getDocument({ data: bufs[docIdx].slice(0) });
-          const doc = await loadingTask.promise;
-          const capPages = Math.min(doc.numPages, 40);
-          for (let p = 1; p <= capPages; p++) {
-            const page = await doc.getPage(p);
-            const vp = page.getViewport({ scale: 0.45 });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.floor(vp.width));
-            canvas.height = Math.max(1, Math.floor(vp.height));
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+          try {
+            const doc = await loadingTask.promise;
+            for (let p = 1; p <= doc.numPages; p++) {
+              if (p <= 30) {
+                const page = await doc.getPage(p);
+                const vp = page.getViewport({ scale: 0.45 });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.floor(vp.width));
+                canvas.height = Math.max(1, Math.floor(vp.height));
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+                }
+                collected.push({
+                  uid: `p-${docIdx}-${p}-${Math.random().toString(36).slice(2, 6)}`,
+                  sourceDocIndex: docIdx,
+                  sourcePageIndex: p - 1,
+                  extraRotation: 0,
+                  thumbUrl: canvas.toDataURL('image/jpeg', 0.8),
+                  aspectRatio: vp.width / vp.height || 0.707,
+                });
+              } else {
+                const svgThumb = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="190"><rect width="140" height="190" fill="#F5F5F7" stroke="#D4D4D8"/><text x="70" y="96" font-family="sans-serif" font-size="14" font-weight="700" fill="#424245" text-anchor="middle">Page ${p}</text></svg>`)}`;
+                collected.push({
+                  uid: `p-${docIdx}-${p}-${Math.random().toString(36).slice(2, 6)}`,
+                  sourceDocIndex: docIdx,
+                  sourcePageIndex: p - 1,
+                  extraRotation: 0,
+                  thumbUrl: svgThumb,
+                  aspectRatio: 0.737,
+                });
+              }
             }
-            collected.push({
-              uid: `p-${docIdx}-${p}-${Math.random().toString(36).slice(2, 6)}`,
-              sourceDocIndex: docIdx,
-              sourcePageIndex: p - 1,
-              extraRotation: 0,
-              thumbUrl: canvas.toDataURL('image/jpeg', 0.8),
-              aspectRatio: vp.width / vp.height || 0.707,
-            });
+          } finally {
+            await loadingTask.destroy().catch(() => {});
           }
-          await loadingTask.destroy();
         }
         if (!cancelled) {
           setSourceBuffers(bufs);
@@ -237,8 +252,9 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     if (!buf) return;
 
     const renderHiRes = async () => {
+      const task = pdfjsLib.getDocument({ data: buf.slice(0) });
       try {
-        const doc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        const doc = await task.promise;
         const page = await doc.getPage(activePage.sourcePageIndex + 1);
         const vp = page.getViewport({ scale: 1.65, rotation: activePage.extraRotation });
         const canvas = document.createElement('canvas');
@@ -248,13 +264,13 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         if (ctx) {
           await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
         }
-        await doc.cleanup();
         if (!cancelled) {
           setActiveStageDataUrl(canvas.toDataURL('image/png'));
         }
       } catch {
-        // Fallback smoothly to thumbnail
         if (!cancelled) setActiveStageDataUrl(activePage.thumbUrl);
+      } finally {
+        await task.destroy().catch(() => {});
       }
     };
 
@@ -322,12 +338,13 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       if (!url) return;
       if (stampAllPages && pages.length > 1) {
         const createdIds: string[] = [];
-        const newItems: PdfVisualOverlay[] = pages.map((_, idx) => {
+        const newItems: LocalPdfOverlay[] = pages.map((pg, idx) => {
           const id = `ov-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
           createdIds.push(id);
           return {
             id,
             pageIdx: idx,
+            pageUid: pg.uid,
             kind: 'signature',
             xPct: Math.max(0.02, Math.min(0.68, xPct)),
             yPct: Math.max(0.02, Math.min(0.84, yPct)),
@@ -346,6 +363,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         {
           id,
           pageIdx: activePageIdx,
+          pageUid: pages[activePageIdx]?.uid,
           kind: 'signature',
           xPct: Math.max(0.02, Math.min(0.68, xPct)),
           yPct: Math.max(0.02, Math.min(0.84, yPct)),
@@ -383,6 +401,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
           {
             id,
             pageIdx: activePageIdx,
+            pageUid: activePage?.uid,
             kind: 'text',
             xPct: Math.max(0.03, Math.min(0.75, xPct)),
             yPct: Math.max(0.03, Math.min(0.92, yPct)),
@@ -401,6 +420,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
           {
             id,
             pageIdx: activePageIdx,
+            pageUid: activePage?.uid,
             kind: editTool,
             xPct: Math.max(0.02, Math.min(0.72, xPct)),
             yPct: Math.max(0.02, Math.min(0.88, yPct)),
@@ -447,6 +467,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         {
           id,
           pageIdx: activePageIdx,
+          pageUid: activePage?.uid,
           kind: 'draw',
           points: drawStrokePts,
           colorHex: textColor === '#1D1D1F' ? '#B91C2B' : textColor,
@@ -504,11 +525,60 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         sourcePageIndex: p.sourcePageIndex,
         extraRotation: p.extraRotation,
       }));
-      const outBytes = await exportVisualEditedPdf(sourceBuffers, specs, overlays, {
+      const resolvedOverlays: PdfVisualOverlay[] = overlays
+        .map((ov) => {
+          const idx = ov.pageUid ? pages.findIndex((p) => p.uid === ov.pageUid) : ov.pageIdx;
+          return idx >= 0 && idx < pages.length ? { ...ov, pageIdx: idx } : null;
+        })
+        .filter((x): x is PdfVisualOverlay => x !== null);
+
+      // True Burn-In Redaction: rasterize pages containing redact zones so underlying text is destroyed
+      const redactedPagePngs: Record<number, Uint8Array> = {};
+      const redactedIndices = new Set(
+        resolvedOverlays.filter((o) => o.kind === 'redact').map((o) => o.pageIdx),
+      );
+      for (const pageIdx of redactedIndices) {
+        const spec = pages[pageIdx];
+        const buf = sourceBuffers[spec.sourceDocIndex];
+        if (!buf) continue;
+        const task = pdfjsLib.getDocument({ data: buf.slice(0) });
+        try {
+          const doc = await task.promise;
+          const page = await doc.getPage(spec.sourcePageIndex + 1);
+          const vp = page.getViewport({ scale: 2, rotation: spec.extraRotation });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(vp.width));
+          canvas.height = Math.max(1, Math.floor(vp.height));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+            for (const ov of resolvedOverlays) {
+              if (ov.pageIdx === pageIdx && ov.kind === 'redact') {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(
+                  ov.xPct * canvas.width,
+                  ov.yPct * canvas.height,
+                  ov.wPct * canvas.width,
+                  ov.hPct * canvas.height,
+                );
+              }
+            }
+          }
+          const pngBlob = await new Promise<Blob>((resolve, reject) =>
+            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Redaction render failed'))), 'image/png'),
+          );
+          redactedPagePngs[pageIdx] = new Uint8Array(await pngBlob.arrayBuffer());
+        } finally {
+          await task.destroy().catch(() => {});
+        }
+      }
+
+      const outBytes = await exportVisualEditedPdf(sourceBuffers, specs, resolvedOverlays, {
         watermarkText: watermarkText.trim() || undefined,
         addPageNumbers: addNumbers,
         stripMetadata: stripMeta,
         formValues: Object.keys(formValues).length > 0 ? formValues : undefined,
+        redactedPagePngs: Object.keys(redactedPagePngs).length > 0 ? redactedPagePngs : undefined,
       });
       const blob = new Blob([outBytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
       const base = (pdfFiles[0]?.name || 'document.pdf').replace(/\.pdf$/i, '');
@@ -536,8 +606,8 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     const buf = sourceBuffers[activePage.sourceDocIndex];
     if (!buf) return;
     setExtractingText(true);
+    const task = pdfjsLib.getDocument({ data: buf.slice(0) });
     try {
-      const task = pdfjsLib.getDocument({ data: buf.slice(0) });
       const doc = await task.promise;
       const page = await doc.getPage(activePage.sourcePageIndex + 1);
       const txtContent = await page.getTextContent();
@@ -548,10 +618,10 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         .replace(/\s{2,}/g, ' ')
         .trim();
       setExtractedPageText(lines || '(No selectable text found on this page — page may be scanned image.)');
-      await task.destroy();
     } catch (err) {
       setExtractedPageText(err instanceof Error ? err.message : 'Unable to extract page text.');
     } finally {
+      await task.destroy().catch(() => {});
       setExtractingText(false);
     }
   };
@@ -602,14 +672,22 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       return;
     }
     setSearchingPdf(true);
+    setLoadError('');
+    const tasks: ReturnType<typeof pdfjsLib.getDocument>[] = [];
     try {
+      const openedDocs = new Map<number, Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']>>();
       const hits: { pageIdx: number; snippet: string }[] = [];
       for (let i = 0; i < pages.length; i++) {
         const spec = pages[i];
-        const buf = sourceBuffers[spec.sourceDocIndex];
-        if (!buf) continue;
-        const task = pdfjsLib.getDocument({ data: buf.slice(0) });
-        const doc = await task.promise;
+        let doc = openedDocs.get(spec.sourceDocIndex);
+        if (!doc) {
+          const buf = sourceBuffers[spec.sourceDocIndex];
+          if (!buf) continue;
+          const task = pdfjsLib.getDocument({ data: buf.slice(0) });
+          tasks.push(task);
+          doc = await task.promise;
+          openedDocs.set(spec.sourceDocIndex, doc);
+        }
         const page = await doc.getPage(spec.sourcePageIndex + 1);
         const content = await page.getTextContent();
         const text = content.items.map((it) => ('str' in it ? it.str : '')).join(' ');
@@ -619,12 +697,13 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
           const snippet = text.slice(start, Math.min(text.length, idx + q.length + 32)).trim();
           hits.push({ pageIdx: i, snippet });
         }
-        await task.destroy();
       }
       setPdfSearchHits(hits);
-    } catch {
+    } catch (err) {
       setPdfSearchHits([]);
+      setLoadError(err instanceof Error ? err.message : 'Search failed.');
     } finally {
+      await Promise.all(tasks.map((t) => t.destroy().catch(() => {})));
       setSearchingPdf(false);
     }
   };
@@ -633,12 +712,20 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     if (sourceBuffers.length === 0 || pages.length === 0) return;
     setExporting(true);
     setLoadError('');
+    const tasks: ReturnType<typeof pdfjsLib.getDocument>[] = [];
     try {
+      const openedDocs = new Map<number, Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']>>();
       const entries: Record<string, Uint8Array> = {};
       for (let i = 0; i < pages.length; i++) {
         const spec = pages[i];
-        const buf = sourceBuffers[spec.sourceDocIndex];
-        const doc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        let doc = openedDocs.get(spec.sourceDocIndex);
+        if (!doc) {
+          const buf = sourceBuffers[spec.sourceDocIndex];
+          const task = pdfjsLib.getDocument({ data: buf.slice(0) });
+          tasks.push(task);
+          doc = await task.promise;
+          openedDocs.set(spec.sourceDocIndex, doc);
+        }
         const page = await doc.getPage(spec.sourcePageIndex + 1);
         const vp = page.getViewport({ scale: 2, rotation: spec.extraRotation });
         const canvas = document.createElement('canvas');
@@ -646,7 +733,6 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         canvas.height = Math.max(1, Math.floor(vp.height));
         const ctx = canvas.getContext('2d');
         if (ctx) await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
-        await doc.cleanup();
         const blob = await new Promise<Blob>((resolve, reject) =>
           canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image encode failed'))), `image/${fmt}`, 0.92),
         );
@@ -668,6 +754,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Page image export failed.');
     } finally {
+      await Promise.all(tasks.map((t) => t.destroy().catch(() => {})));
       setExporting(false);
     }
   };
@@ -700,7 +787,9 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     );
   }
 
-  const activePageOverlays = overlays.filter((o) => o.pageIdx === activePageIdx);
+  const activePageOverlays = overlays.filter((o) =>
+    o.pageUid && activePage ? o.pageUid === activePage.uid : o.pageIdx === activePageIdx,
+  );
   const inputTotalBytes = pdfFiles.reduce((s, f) => s + f.size, 0);
 
   return (

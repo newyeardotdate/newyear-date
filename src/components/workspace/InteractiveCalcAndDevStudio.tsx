@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { generateQrSvg } from '@/engines/dev-data-engine';
+import { formatWifiQrString, generateQrSvg } from '@/engines/dev-data-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
 
 type StudioPane = 'calculator' | 'date' | 'converter' | 'timer' | 'css' | 'crypto' | 'barcode';
@@ -61,7 +61,11 @@ function explainCronExpr(expr: string): string {
       ? 'every minute'
       : min.startsWith('*/')
         ? `every ${min.slice(2)} minutes`
-        : `at ${hr === '*' ? 'every hour' : `${hr.padStart(2, '0')}:${min === '*' ? '00' : min.padStart(2, '0')}`}`;
+        : min === '*'
+          ? `every minute during hour ${hr.padStart(2, '0')}`
+          : hr === '*'
+            ? `at minute ${min.padStart(2, '0')} past every hour`
+            : `at ${hr.padStart(2, '0')}:${min.padStart(2, '0')}`;
   const dateDesc = dom === '*' && mon === '*' ? '' : ` (day ${dom}, month ${mon})`;
   return `Runs ${timeDesc} on ${dowDesc}${dateDesc}.`;
 }
@@ -185,7 +189,8 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
 
   useEffect(() => {
     if (!timerOn) return;
-    const t = setInterval(() => setElapsedMs((ms) => ms + 100), 100);
+    const startTs = performance.now() - elapsedMs;
+    const t = setInterval(() => setElapsedMs(Math.max(0, Math.round(performance.now() - startTs))), 50);
     return () => clearInterval(t);
   }, [timerOn]);
 
@@ -207,34 +212,44 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
 
   const calcResult = useMemo(() => {
     if (calcKind === 'bmi') {
-      const kg = Math.max(20, valA > 300 ? 72 : valA);
-      const cm = Math.max(100, valC < 100 ? 175 : valC);
+      const kg = Math.max(1, valA);
+      const cm = Math.max(1, valC);
       const bmi = kg / ((cm / 100) ** 2);
       const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy Weight' : bmi < 30 ? 'Overweight' : 'Obese Range';
-      return { primary: `BMI ${bmi.toFixed(1)}`, detail: `${cat} (${kg} kg / ${cm} cm)` };
+      return { primary: `BMI ${bmi.toFixed(1)}`, detail: `${cat} (${kg} kg / ${cm} cm)`, principalPct: 0 };
     }
     if (calcKind === 'compound') {
-      const years = Math.max(1, valC > 50 ? Math.round(valC / 12) : valC);
+      const years = Math.max(0.083, valC / 12);
       const amt = valA * Math.pow(1 + valB / 100, years);
-      return { primary: `$${amt.toFixed(2)}`, detail: `Initial $${valA.toFixed(0)} at ${valB}% over ${years} yrs (+$${(amt - valA).toFixed(2)} growth)` };
+      const principalPct = amt > 0 ? Math.max(1, Math.min(99, Math.round((valA / amt) * 100))) : 50;
+      return {
+        primary: `$${amt.toFixed(2)}`,
+        detail: `Initial $${valA.toFixed(0)} at ${valB}% over ${years.toFixed(1)} yrs (+$${(amt - valA).toFixed(2)} growth)`,
+        principalPct,
+      };
     }
     if (calcKind === 'roi') {
       const cost = valA;
-      const rev = valB < 50 ? valA * 1.45 : valB;
+      const rev = valB;
       const profit = rev - cost;
       const roi = cost > 0 ? (profit / cost) * 100 : 0;
-      return { primary: `${roi.toFixed(1)}% ROI`, detail: `Net Profit: $${profit.toFixed(2)} (Cost $${cost} → Return $${rev.toFixed(2)})` };
+      return { primary: `${roi.toFixed(1)}% ROI`, detail: `Net Profit: $${profit.toFixed(2)} (Cost $${cost} → Return $${rev.toFixed(2)})`, principalPct: 0 };
     }
     if (calcKind === 'percent') {
       const res = (valB / 100) * valA;
-      return { primary: `${res.toFixed(2)}`, detail: `${valB}% of ${valA}` };
+      return { primary: `${res.toFixed(2)}`, detail: `${valB}% of ${valA}`, principalPct: 0 };
     }
     // Loan / EMI
     const r = valB / 100 / 12;
     const months = Math.max(1, valC);
     const emi = r === 0 ? valA / months : (valA * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
     const total = emi * months;
-    return { primary: `$${emi.toFixed(2)} / mo`, detail: `Total Paid: $${total.toFixed(2)} · Interest: $${(total - valA).toFixed(2)}` };
+    const principalPct = total > 0 ? Math.max(1, Math.min(99, Math.round((valA / total) * 100))) : 50;
+    return {
+      primary: `$${emi.toFixed(2)} / mo`,
+      detail: `Total Paid: $${total.toFixed(2)} · Interest: $${(total - valA).toFixed(2)}`,
+      principalPct,
+    };
   }, [calcKind, valA, valB, valC]);
 
   const convertedText = useMemo(() => {
@@ -300,7 +315,10 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
       else workDays++;
     }
     const shifted = new Date(a.getTime() + daysOffset * 86400000);
-    const addedDate = shifted.toISOString().slice(0, 10);
+    const y = shifted.getFullYear();
+    const m = String(shifted.getMonth() + 1).padStart(2, '0');
+    const d = String(shifted.getDate()).padStart(2, '0');
+    const addedDate = `${y}-${m}-${d}`;
     return { totalDays, workDays, weekendDays, addedDate };
   }, [startDate, endDate, daysOffset]);
 
@@ -386,8 +404,8 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
             <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent)' }}>{calcResult.primary}</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{calcResult.detail}</div>
             {(calcKind === 'loan' || calcKind === 'compound') && valA > 0 && (
-              <div style={{ display: 'flex', height: 8, borderRadius: 999, overflow: 'hidden', background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }} title="Principal vs Interest/Growth split">
-                <div style={{ width: '68%', background: 'var(--text-primary)' }} />
+              <div style={{ display: 'flex', height: 8, borderRadius: 999, overflow: 'hidden', background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }} title={`Principal ${calcResult.principalPct}% vs Growth/Interest ${100 - calcResult.principalPct}%`}>
+                <div style={{ width: `${calcResult.principalPct}%`, background: 'var(--text-primary)' }} />
                 <div style={{ flex: 1, background: 'var(--accent)' }} />
               </div>
             )}
@@ -602,7 +620,7 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
               style={{ height: 27, fontSize: '0.72rem' }}
               onClick={() => {
                 setQrMode('wifi');
-                setQrInput(`WIFI:T:${wifiEnc};S:${wifiSsid};P:${wifiPass};;`);
+                setQrInput(formatWifiQrString(wifiSsid, wifiPass, wifiEnc));
               }}
             >
               Wi-Fi Network QR
@@ -619,7 +637,7 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
                 onChange={(e) => {
                   const s = e.target.value;
                   setWifiSsid(s);
-                  setQrInput(`WIFI:T:${wifiEnc};S:${s};P:${wifiPass};;`);
+                  setQrInput(formatWifiQrString(s, wifiPass, wifiEnc));
                 }}
                 style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
               />
@@ -630,7 +648,7 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
                 onChange={(e) => {
                   const p = e.target.value;
                   setWifiPass(p);
-                  setQrInput(`WIFI:T:${wifiEnc};S:${wifiSsid};P:${p};;`);
+                  setQrInput(formatWifiQrString(wifiSsid, p, wifiEnc));
                 }}
                 style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
               />
@@ -639,7 +657,7 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
                 onChange={(e) => {
                   const enc = e.target.value as 'WPA' | 'WEP' | 'nopass';
                   setWifiEnc(enc);
-                  setQrInput(`WIFI:T:${enc};S:${wifiSsid};P:${wifiPass};;`);
+                  setQrInput(formatWifiQrString(wifiSsid, wifiPass, enc));
                 }}
                 style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
               >

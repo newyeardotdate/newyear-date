@@ -1,6 +1,5 @@
 ---
 import { CATEGORIES_META, TOOLS_MANIFEST, type CategoryMeta, type ToolManifest } from '@/registry/tools.manifest';
-import { LOCALE_DICTIONARIES } from '@/i18n/dictionaries';
 
 interface Props {
   tool?: ToolManifest;
@@ -21,8 +20,6 @@ const chainTools = tool
 const siblingTools = TOOLS_MANIFEST.filter(
   (t) => t.intentCategory === activeCatId && t.id !== tool?.id,
 ).slice(0, 8);
-
-const localeTags = Object.values(LOCALE_DICTIONARIES);
 ---
 
 <section
@@ -32,16 +29,32 @@ const localeTags = Object.values(LOCALE_DICTIONARIES);
   {tool ? (
     <>
       <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;">
-        <h2 style="margin:0;font-size:1.08rem;font-weight:700;color:var(--text-primary);">
-          {tool.name} — 100% Browser-Local Processing
-        </h2>
+        <h1 style="margin:0;font-size:1.28rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.015em;">
+          {tool.name} — Free Browser-Local Tool
+        </h1>
         <span class="mono" style="font-size:0.74rem;color:var(--hint);">
           0 Bytes Uploaded · Engine: {tool.workerModule}
         </span>
       </div>
       <p style="margin:0;line-height:1.6;">
-        {tool.tagline} Everything runs strictly inside your browser tab via Web Workers, WebAssembly, or WebGPU with zero server uploads, zero paywalls, and zero account sign-in — a fast, private free alternative to metered cloud SaaS.
+        {tool.tagline} Built inside the {activeCatMeta?.label ?? 'OpenStudio'} suite ({tool.subGroup}), {tool.name} processes {tool.acceptedKinds.length > 0 ? tool.acceptedKinds.join(', ').toUpperCase() : 'local'} inputs directly inside your browser tab via {tool.workerModule} with zero server uploads, zero file-count paywalls, and instant offline-capable export.
       </p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:12px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--border-subtle);font-size:0.8rem;line-height:1.5;">
+        <div>
+          <strong style="color:var(--text-primary);">How to run {tool.name}:</strong>
+          <ol style="margin:6px 0 0;padding-left:18px;">
+            <li>Drop a file or click a visual preset / sample above.</li>
+            <li>Adjust live options directly in browser memory.</li>
+            <li>Export your result locally — 0 bytes leave your device.</li>
+          </ol>
+        </div>
+        <div>
+          <strong style="color:var(--text-primary);">FAQ — Is {tool.name} safe &amp; free?</strong>
+          <p style="margin:6px 0 0;">
+            Yes. {tool.name} costs $0 with no watermark or sign-up. Your files stay strictly in local RAM and IndexedDB, and you can chain outputs directly into {chainTools[0]?.name ?? 'other local tools'} in one click.
+          </p>
+        </div>
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.77rem;">
         <span><strong>Free &amp; Private Guarantee:</strong> 100% browser-local execution ($0 forever).</span>
         <span>·</span>
@@ -100,10 +113,8 @@ const localeTags = Object.values(LOCALE_DICTIONARIES);
       <a href="/recipes" style="color:var(--text-secondary);text-decoration:none;">Fresh Recipes</a>
       <a href="/privacy" style="color:var(--text-secondary);text-decoration:none;">Zero-Upload Privacy</a>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;color:var(--text-muted);" aria-label="Supported static locales">
-      {localeTags.map((loc) => (
-        <span title={loc.tagline}>{loc.nativeName}</span>
-      ))}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;color:var(--text-muted);" aria-label="Browser keyboard and offline ready">
+      <span>Zero Upload Verified · Offline PWA Ready</span>
     </div>
   </div>
 </section>

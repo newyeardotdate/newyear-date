@@ -331,6 +331,7 @@ export async function exportVisualEditedPdf(
     addPageNumbers?: boolean;
     stripMetadata?: boolean;
     formValues?: Record<string, string | boolean>;
+    redactedPagePngs?: Record<number, Uint8Array>;
   } = {},
 ): Promise<Uint8Array> {
   const loadedDocs = await Promise.all(
@@ -373,12 +374,26 @@ export async function exportVisualEditedPdf(
     const spec = pageSpecs[outIdx];
     const srcDoc = loadedDocs[spec.sourceDocIndex];
     if (!srcDoc) continue;
-    const [copiedPage] = await out.copyPages(srcDoc, [spec.sourcePageIndex]);
-    if (spec.extraRotation) {
-      const curr = copiedPage.getRotation().angle;
-      copiedPage.setRotation(degrees((curr + spec.extraRotation) % 360));
+    const redactedPng = options.redactedPagePngs?.[outIdx];
+    let copiedPage;
+    if (redactedPng) {
+      const [refPage] = await out.copyPages(srcDoc, [spec.sourcePageIndex]);
+      const origSize = refPage.getSize();
+      const swapped = spec.extraRotation === 90 || spec.extraRotation === 270;
+      const w = swapped ? origSize.height : origSize.width;
+      const h = swapped ? origSize.width : origSize.height;
+      copiedPage = out.addPage([w, h]);
+      const embeddedPageImg = await out.embedPng(redactedPng);
+      copiedPage.drawImage(embeddedPageImg, { x: 0, y: 0, width: w, height: h });
+    } else {
+      const [copied] = await out.copyPages(srcDoc, [spec.sourcePageIndex]);
+      if (spec.extraRotation) {
+        const curr = copied.getRotation().angle;
+        copied.setRotation(degrees((curr + spec.extraRotation) % 360));
+      }
+      copiedPage = copied;
+      out.addPage(copiedPage);
     }
-    out.addPage(copiedPage);
 
     const { width, height } = copiedPage.getSize();
     const pageOverlays = overlays.filter((o) => o.pageIdx === outIdx);

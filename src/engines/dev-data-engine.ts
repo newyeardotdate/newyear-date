@@ -26,8 +26,40 @@ export async function generateQrSvg(text: string): Promise<string> {
   });
 }
 
+export function parseCsvLine(line: string, delim = ','): string[] {
+  const cells: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delim && !inQuotes) {
+      cells.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur);
+  return cells;
+}
+
+export function parseCsvRows(raw: string, delim?: string): string[][] {
+  const lines = raw.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length === 0) return [];
+  const d = delim ?? (lines[0].includes('\t') && !lines[0].includes(',') ? '\t' : ',');
+  return lines.map((l) => parseCsvLine(l, d).map((c) => c.trim()));
+}
+
 export function formatWifiQrString(ssid: string, password: string, auth: 'WPA' | 'WEP' | 'nopass' = 'WPA'): string {
   const esc = (v: string) => v.replace(/([\\;,:"])/g, '\\$1');
+  if (auth === 'nopass') return `WIFI:T:nopass;S:${esc(ssid)};;`;
   return `WIFI:T:${auth};S:${esc(ssid)};P:${esc(password)};;`;
 }
 
@@ -48,11 +80,11 @@ export function cleanCsvText(
       continue;
     }
     if (options.trimCells !== false || options.neutralizeFormulas !== false) {
-      line = line
-        .split(',')
+      line = parseCsvLine(line, ',')
         .map((cell) => {
           const trimmed = options.trimCells !== false ? cell.trim() : cell;
-          return options.neutralizeFormulas !== false ? neutralizeCsvFormulaCell(trimmed) : trimmed;
+          const safe = options.neutralizeFormulas !== false ? neutralizeCsvFormulaCell(trimmed) : trimmed;
+          return /[,"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
         })
         .join(',');
     }
