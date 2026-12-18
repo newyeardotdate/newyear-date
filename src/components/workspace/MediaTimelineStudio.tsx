@@ -115,6 +115,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
   onSuccess,
 }) => {
   const recordSessionResult = useWorkspaceStore((s) => s.recordSessionResult);
+  const toolParams = useWorkspaceStore((s) => s.toolParams);
 
   const loadedMediaFile = useMemo(
     () =>
@@ -199,6 +200,18 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
   useEffect(() => {
     setMode(getInitialMediaMode(tool.slug));
   }, [tool.slug]);
+
+  useEffect(() => {
+    if (toolParams?.tplPreset === 'podcast') {
+      setMode('editor');
+      setSampleMediaFile(createSampleChimeWavFile());
+      setEqBassDb(-2);
+      setEqPresenceDb(5);
+      setEqAirDb(4);
+      setVoiceCompress(true);
+      setWaveView('spectrum');
+    }
+  }, [toolParams]);
 
   const redrawWaveformCanvas = (decoded: AudioBuffer | null, viewMode: 'waveform' | 'spectrum') => {
     const canvas = waveformRef.current;

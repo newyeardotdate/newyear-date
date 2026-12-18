@@ -135,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v15');
+    expect(swText).toContain('newyear-shell-v16');
 
     const workerRes = await request.get('/pdf.worker.min.mjs');
     expect(workerRes.status()).toBe(200);
@@ -393,12 +393,18 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     expect(res404?.status()).toBe(200);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 
-    // 3. Popular Visual Templates on /studio launches prefilled SaaS MRR & Churn Profiler
+    // 3. Studio Template Library: Customize + 1-click Launch
     await page.goto('/studio', { waitUntil: 'networkidle' });
     await page.evaluate(() => localStorage.setItem('newyear_studio_tour_v1', 'done'));
     await page.reload({ waitUntil: 'networkidle' });
-    await expect(page.getByText(/Popular Visual Templates/i)).toBeVisible({ timeout: 10000 });
-    await page.locator('.template-visual-card', { hasText: 'SaaS MRR & Churn Profiler' }).click();
+    await expect(page.getByText(/Studio Template Library/i)).toBeVisible({ timeout: 10000 });
+    await page.locator('.template-visual-card', { hasText: '2027 Product Launch Hero' }).getByRole('button', { name: /Customize/i }).click();
+    await page.getByLabel('Template headline').fill('Custom 2027 Hero');
+    await page.getByRole('button', { name: /Ocean Glass/i }).click();
+    await page.getByRole('button', { name: /Open in Studio →/i }).click();
+    await expect(page.locator('[aria-label="Active Tool Workspace"]')).toContainText(/Photo Editor/i, { timeout: 10000 });
+    await page.locator('.studio-rail .rail-item', { hasText: 'Home' }).click();
+    await page.locator('.template-visual-card', { hasText: 'SaaS Unit Economics & MRR' }).getByRole('button', { name: /Use →/i }).click();
     await expect(page.locator('[aria-label="Active Tool Workspace"]')).toContainText(/CSV Charts/i, { timeout: 10000 });
     await expect(page.getByText(/27600/).first()).toBeVisible();
   });

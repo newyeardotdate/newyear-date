@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { formatWifiQrString, generateQrSvg } from '@/engines/dev-data-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
+import { useWorkspaceStore } from '@/state/workspace.store';
 
 type StudioPane = 'calculator' | 'date' | 'converter' | 'timer' | 'css' | 'crypto' | 'barcode';
 
@@ -186,6 +187,19 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
   useEffect(() => {
     setPane(resolveInitialPane(tool.slug));
   }, [tool.slug]);
+
+  const toolParams = useWorkspaceStore((s) => s.toolParams);
+  useEffect(() => {
+    if (toolParams?.tplMode === 'wifi') {
+      const s = typeof toolParams.tplSsid === 'string' ? toolParams.tplSsid : 'Studio_Guest_5G';
+      const p = typeof toolParams.tplPass === 'string' ? toolParams.tplPass : 'Welcome2027!';
+      setPane('barcode');
+      setQrMode('wifi');
+      setWifiSsid(s);
+      setWifiPass(p);
+      setQrInput(formatWifiQrString(s, p, 'WPA'));
+    }
+  }, [toolParams]);
 
   useEffect(() => {
     if (!timerOn) return;

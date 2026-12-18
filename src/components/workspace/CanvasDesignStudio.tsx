@@ -383,6 +383,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   onSuccess,
 }) => {
   const recordSessionResult = useWorkspaceStore((s) => s.recordSessionResult);
+  const toolParams = useWorkspaceStore((s) => s.toolParams);
 
   const imageFile = useMemo(
     () =>
@@ -536,6 +537,49 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     setPixelEffect(defaultEffectForSlug(tool.slug));
     setBrushMode(tool.slug.includes('draw') || tool.slug.includes('paint') || tool.slug.includes('freehand'));
   }, [tool.slug]);
+
+  useEffect(() => {
+    if (!toolParams || (!toolParams.tplPreset && !toolParams.tplHeadline)) return;
+    if (typeof toolParams.tplPreset === 'string') setPresetId(toolParams.tplPreset);
+    if (typeof toolParams.tplBg === 'string') setBgId(toolParams.tplBg);
+    if (typeof toolParams.tplFrame === 'string') setFrame(toolParams.tplFrame as FrameStyle);
+    if (typeof toolParams.tplPad === 'number') setPaddingPct(toolParams.tplPad);
+    if (typeof toolParams.tplRadius === 'number') setRadiusPct(toolParams.tplRadius);
+    if (typeof toolParams.tplWarmth === 'number') setWarmth(toolParams.tplWarmth);
+    if (typeof toolParams.tplSaturation === 'number') setSaturation(toolParams.tplSaturation);
+    if (typeof toolParams.tplContrast === 'number') setContrast(toolParams.tplContrast);
+    if (typeof toolParams.tplGrayscale === 'number') setGrayscalePct(toolParams.tplGrayscale);
+    if (typeof toolParams.tplCurveShadows === 'number') setCurveShadows(toolParams.tplCurveShadows);
+    if (typeof toolParams.tplCurveHighs === 'number') setCurveHighs(toolParams.tplCurveHighs);
+    if (typeof toolParams.tplEffect === 'string') setPixelEffect(toolParams.tplEffect as PixelEffect);
+
+    const layers: TextLayer[] = [];
+    const col = typeof toolParams.tplTextColor === 'string' ? toolParams.tplTextColor : '#FFFFFF';
+    const font = (typeof toolParams.tplFont === 'string' ? toolParams.tplFont : 'sans') as FontStyleKind;
+    if (typeof toolParams.tplHeadline === 'string' && toolParams.tplHeadline.trim()) {
+      layers.push({
+        id: `tpl-h-${Date.now()}`,
+        text: toolParams.tplHeadline.trim(),
+        xPct: 0.5,
+        yPct: 0.44,
+        sizePx: 54,
+        color: col,
+        font,
+      });
+    }
+    if (typeof toolParams.tplSubhead === 'string' && toolParams.tplSubhead.trim()) {
+      layers.push({
+        id: `tpl-s-${Date.now()}`,
+        text: toolParams.tplSubhead.trim(),
+        xPct: 0.5,
+        yPct: 0.64,
+        sizePx: 28,
+        color: col,
+        font: 'mono',
+      });
+    }
+    if (layers.length > 0) setTextLayers(layers);
+  }, [toolParams]);
 
   useEffect(() => {
     if (skipHistoryRef.current) {
