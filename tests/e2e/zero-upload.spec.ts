@@ -135,7 +135,10 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v13');
+    expect(swText).toContain('newyear-shell-v14');
+
+    const workerRes = await request.get('/pdf.worker.min.mjs');
+    expect(workerRes.status()).toBe(200);
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {

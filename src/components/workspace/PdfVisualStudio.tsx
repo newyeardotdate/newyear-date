@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import {
   exportVisualEditedPdf,
@@ -13,7 +12,9 @@ import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore } from '@/state/workspace.store';
 import { CloseCrossIcon, PlusAddIcon, UploadTrayIcon } from '@/components/icons/AtelierIcons';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+if (typeof window !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+}
 
 type StudioTab = 'pages' | 'sign' | 'edit' | 'stamp';
 type EditSubTool = 'select' | 'text' | 'highlight' | 'rect' | 'redact' | 'draw';
