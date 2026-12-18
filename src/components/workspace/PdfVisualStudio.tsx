@@ -4,6 +4,8 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import {
   exportVisualEditedPdf,
+  inspectPdfFormFields,
+  type PdfFormFieldSpec,
   type PdfVisualOverlay,
   type PdfVisualPageSpec,
 } from '@/engines/pdf-engine';
@@ -134,6 +136,10 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [exportName, setExportName] = useState('');
   const [exportBytes, setExportBytes] = useState(0);
+  const [formFields, setFormFields] = useState<PdfFormFieldSpec[]>([]);
+  const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
+  const [extractedPageText, setExtractedPageText] = useState('');
+  const [extractingText, setExtractingText] = useState(false);
 
   useEffect(() => {
     setTab(getInitialTab(tool.slug));
@@ -160,6 +166,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       try {
         const bufs = await Promise.all(pdfFiles.map((f) => f.arrayBuffer()));
         const collected: RenderedPageSlot[] = [];
+        const discoveredForms = bufs[0] ? await inspectPdfFormFields(bufs[0].slice(0)) : [];
 
         for (let docIdx = 0; docIdx < bufs.length; docIdx++) {
           const loadingTask = pdfjsLib.getDocument({ data: bufs[docIdx].slice(0) });
@@ -192,6 +199,11 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
           setActivePageIdx(0);
           setOverlays([]);
           setExportUrl(null);
+          setExtractedPageText('');
+          setFormFields(discoveredForms);
+          const initVals: Record<string, string | boolean> = {};
+          for (const ff of discoveredForms) initVals[ff.name] = ff.value;
+          setFormValues(initVals);
         }
       } catch (err) {
         if (!cancelled) {
@@ -471,6 +483,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
         watermarkText: watermarkText.trim() || undefined,
         addPageNumbers: addNumbers,
         stripMetadata: stripMeta,
+        formValues: Object.keys(formValues).length > 0 ? formValues : undefined,
       });
       const blob = new Blob([outBytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
       const base = (pdfFiles[0]?.name || 'document.pdf').replace(/\.pdf$/i, '');
@@ -490,6 +503,31 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       setLoadError(err instanceof Error ? err.message : 'Export failed.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExtractActivePageText = async () => {
+    if (!activePage || sourceBuffers.length === 0) return;
+    const buf = sourceBuffers[activePage.sourceDocIndex];
+    if (!buf) return;
+    setExtractingText(true);
+    try {
+      const task = pdfjsLib.getDocument({ data: buf.slice(0) });
+      const doc = await task.promise;
+      const page = await doc.getPage(activePage.sourcePageIndex + 1);
+      const txtContent = await page.getTextContent();
+      const lines = txtContent.items
+        .map((it) => ('str' in it ? it.str : ''))
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      setExtractedPageText(lines || '(No selectable text found on this page — page may be scanned image.)');
+      await task.destroy();
+    } catch (err) {
+      setExtractedPageText(err instanceof Error ? err.message : 'Unable to extract page text.');
+    } finally {
+      setExtractingText(false);
     }
   };
 
@@ -829,9 +867,87 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
               />
             </div>
           )}
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-            Click or draw directly on the PDF page below. Drag any placed item to reposition.
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+              Click or draw directly on the PDF page below. Drag any placed item to reposition.
+            </span>
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 26, fontSize: '0.71rem', marginLeft: 'auto' }}
+              disabled={extractingText}
+              onClick={() => void handleExtractActivePageText()}
+            >
+              {extractingText ? 'Reading...' : `Extract Text (Page ${activePageIdx + 1})`}
+            </button>
           </div>
+          {extractedPageText && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <textarea
+                rows={4}
+                readOnly
+                value={extractedPageText}
+                style={{ width: '100%', padding: 8, borderRadius: 8, background: 'var(--bg-canvas)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', fontSize: '0.76rem' }}
+              />
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ height: 25, fontSize: '0.7rem' }}
+                  onClick={() => void navigator.clipboard?.writeText(extractedPageText).catch(() => {})}
+                >
+                  Copy Extracted Text
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ height: 25, fontSize: '0.7rem' }}
+                  onClick={() => setExtractedPageText('')}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+          {formFields.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 700 }}>
+                Detected AcroForm Fields ({formFields.length}) — Filled &amp; Flattened on Save PDF
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
+                {formFields.map((ff) => (
+                  <label key={ff.name} style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <span>{ff.name}</span>
+                    {ff.kind === 'checkbox' ? (
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formValues[ff.name])}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [ff.name]: e.target.checked }))}
+                      />
+                    ) : ff.kind === 'dropdown' && ff.options ? (
+                      <select
+                        value={String(formValues[ff.name] ?? '')}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [ff.name]: e.target.value }))}
+                        style={{ padding: '4px 6px', borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}
+                      >
+                        <option value="">Select...</option>
+                        {ff.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={String(formValues[ff.name] ?? '')}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [ff.name]: e.target.value }))}
+                        style={{ padding: '4px 7px', borderRadius: 6, background: 'var(--bg-canvas)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
+                      />
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

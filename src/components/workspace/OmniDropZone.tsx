@@ -176,6 +176,7 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
   const didLeaveInitialTool = useWorkspaceStore((s) => s.didLeaveInitialTool);
   const toolParams = useWorkspaceStore((s) => s.toolParams);
   const favoriteIds = useWorkspaceStore((s) => s.favoriteIds);
+  const recentToolIds = useWorkspaceStore((s) => s.recentToolIds);
   const dashboardPrefs = useWorkspaceStore((s) => s.dashboardPrefs);
 
   const addInputItems = useWorkspaceStore((s) => s.addInputItems);
@@ -489,6 +490,64 @@ export const OmniDropZone: React.FC<{ initialToolId?: string }> = ({ initialTool
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {(recentToolIds.length > 0 || sessionResults.length > 0) && (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Jump Back In
+                </span>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ height: 26, fontSize: '0.71rem', padding: '0 10px' }}
+                  onClick={() => setActiveStudioView('recent')}
+                >
+                  All Recent ({recentToolIds.length}) →
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+                {recentToolIds.slice(0, 5).map((tid) => {
+                  const t = getToolById(tid);
+                  if (!t) return null;
+                  return (
+                    <button
+                      key={`jump-${tid}`}
+                      type="button"
+                      className="pill-btn"
+                      style={{ height: 32, fontSize: '0.75rem', padding: '0 11px', flexShrink: 0 }}
+                      onClick={() => selectTool(t.id)}
+                    >
+                      <CategoryGlyph category={t.intentCategory} size={13} />
+                      <span>{t.name}</span>
+                    </button>
+                  );
+                })}
+                {sessionResults.slice(0, 3).map((sr) => (
+                  <button
+                    key={`jump-res-${sr.id}`}
+                    type="button"
+                    className="pill-btn"
+                    style={{
+                      height: 32,
+                      fontSize: '0.74rem',
+                      padding: '0 11px',
+                      flexShrink: 0,
+                      borderColor: 'var(--success-border)',
+                      color: 'var(--success)',
+                    }}
+                    onClick={() => {
+                      void reuseSessionResult(sr.id);
+                      selectTool(sr.toolId);
+                    }}
+                    title="Re-open saved output in studio"
+                  >
+                    <span>Re-open {sr.name.slice(0, 22)}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}

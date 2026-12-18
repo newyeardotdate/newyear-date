@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { zipSync, unzipSync } from 'fflate';
 import { cleanCsvText, jsonToYaml, yamlToJson } from '@/engines/dev-data-engine';
 import { createDocumentPdf } from '@/engines/pdf-engine';
+import { extractXlsxAsCsv } from '@/engines/ooxml-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore } from '@/state/workspace.store';
 import { UploadTrayIcon } from '@/components/icons/AtelierIcons';
@@ -59,6 +60,16 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
         const entries = unzipSync(new Uint8Array(buf));
         setZipEntries(Object.entries(entries).map(([name, data]) => ({ name, bytes: data.byteLength })));
         setTab('archive');
+      }).catch(() => {});
+      return;
+    }
+    if (first.name.toLowerCase().endsWith('.xlsx')) {
+      void first.arrayBuffer().then((buf) => {
+        const csv = extractXlsxAsCsv(buf);
+        if (csv) {
+          setRawInput(csv);
+          setTab('table');
+        }
       }).catch(() => {});
       return;
     }

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createDocumentPdf } from '@/engines/pdf-engine';
+import { buildDocxBytes, extractDocxText } from '@/engines/ooxml-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore } from '@/state/workspace.store';
 
@@ -97,6 +98,7 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
   const [docTitle, setDocTitle] = useState(() =>
     isBusinessSlug(tool.slug) ? tool.name : 'newyear.date Document',
   );
+  const [loadedFileError, setLoadedFileError] = useState('');
   const [docText, setDocText] = useState(
     () =>
       initialText ||
@@ -194,7 +196,30 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
     setDocText((prev) => `${prev.replace(/\s+$/, '')}\n${snippet}`);
   };
 
-  const handleExport = async (format: 'pdf' | 'html' | 'md' | 'txt') => {
+  React.useEffect(() => {
+    const first = loadedFiles[0];
+    if (!first) return;
+    setLoadedFileError('');
+    if (/\.docx$/i.test(first.name)) {
+      void first
+        .arrayBuffer()
+        .then((buf) => {
+          const text = extractDocxText(buf);
+          if (text) {
+            setDocTitle(first.name.replace(/\.[^.]+$/, ''));
+            setDocText(text);
+          }
+        })
+        .catch((err) => setLoadedFileError(err instanceof Error ? err.message : 'Unable to parse .docx file.'));
+    } else if (first.type.startsWith('text/') || /\.(txt|md|html?|csv|json|log)$/i.test(first.name)) {
+      void first.slice(0, 524288).text().then((txt) => {
+        setDocTitle(first.name.replace(/\.[^.]+$/, ''));
+        setDocText(txt);
+      }).catch(() => {});
+    }
+  }, [loadedFiles]);
+
+  const handleExport = async (format: 'pdf' | 'docx' | 'html' | 'md' | 'txt') => {
     const bodyForPdf =
       tab === 'business'
         ? [
@@ -223,6 +248,10 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
       const pdfBytes = await createDocumentPdf(tab === 'business' ? `${tool.name} — ${docNumber}` : docTitle, bodyForPdf);
       mime = 'application/pdf';
       blob = new Blob([pdfBytes as Uint8Array<ArrayBuffer>], { type: mime });
+    } else if (format === 'docx') {
+      const docxBytes = buildDocxBytes(tab === 'business' ? `${tool.name} — ${docNumber}` : docTitle, bodyForPdf);
+      mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      blob = new Blob([docxBytes as Uint8Array<ArrayBuffer>], { type: mime });
     } else if (format === 'html') {
       mime = 'text/html';
       const escaped = bodyForPdf.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -459,11 +488,13 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
       )}
 
       {/* Export Bar */}
+      {loadedFileError && <div style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>{loadedFileError}</div>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           <button type="button" className="pill-btn-primary" onClick={() => void handleExport('pdf')}>
             Save &amp; Download PDF
           </button>
+          <button type="button" className="pill-btn" onClick={() => void handleExport('docx')}>Word (.docx)</button>
           <button type="button" className="pill-btn" onClick={() => void handleExport('md')}>Markdown (.md)</button>
           <button type="button" className="pill-btn" onClick={() => void handleExport('html')}>HTML</button>
           <button type="button" className="pill-btn" onClick={() => void handleExport('txt')}>TXT</button>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ToolManifest } from '@/registry/tools.manifest';
 import { useWorkspaceStore } from '@/state/workspace.store';
 import { UploadTrayIcon } from '@/components/icons/AtelierIcons';
+import { runFfmpegWasmTask } from '@/engines/heavy-wasm-engine';
 
 type MediaMode = 'editor' | 'synth' | 'recorder' | 'tts';
 type WaveType = 'sine' | 'square' | 'sawtooth' | 'triangle';
@@ -51,6 +52,47 @@ function encodeWavPcm16(audioBuffer: AudioBuffer): Blob {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
+function createSampleChimeWavFile(): File {
+  const sampleRate = 22050;
+  const durSec = 2.4;
+  const len = Math.floor(sampleRate * durSec);
+  const buf = new ArrayBuffer(44 + len * 2);
+  const view = new DataView(buf);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + len * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  writeStr(36, 'data');
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  view.setUint32(40, len * 2, true);
+
+  const notes = [261.63, 329.63, 392.0, 523.25];
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    const t = i / sampleRate;
+    const noteIdx = Math.min(notes.length - 1, Math.floor(t / 0.55));
+    const localT = t - noteIdx * 0.55;
+    const env = Math.exp(-localT * 3.4) * Math.min(1, t * 24) * Math.min(1, (durSec - t) * 8);
+    const sig =
+      (Math.sin(2 * Math.PI * notes[noteIdx] * t) + 0.35 * Math.sin(4 * Math.PI * notes[noteIdx] * t)) *
+      0.38 *
+      env;
+    const sample = Math.max(-1, Math.min(1, sig));
+    view.setInt16(off, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    off += 2;
+  }
+  return new File([buf], 'sample-chime.wav', { type: 'audio/wav' });
+}
+
 function getInitialMediaMode(slug: string): MediaMode {
   if (
     slug.includes('tone') ||
@@ -74,7 +116,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
 }) => {
   const recordSessionResult = useWorkspaceStore((s) => s.recordSessionResult);
 
-  const mediaFile = useMemo(
+  const loadedMediaFile = useMemo(
     () =>
       loadedFiles.find(
         (f) =>
@@ -84,6 +126,8 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       ) ?? null,
     [loadedFiles],
   );
+  const [sampleMediaFile, setSampleMediaFile] = useState<File | null>(null);
+  const mediaFile = loadedMediaFile ?? sampleMediaFile;
 
   const [mode, setMode] = useState<MediaMode>(() => getInitialMediaMode(tool.slug));
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
@@ -109,6 +153,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [exportName, setExportName] = useState('');
   const [exportBytes, setExportBytes] = useState(0);
+  const [ffmpegStatus, setFfmpegStatus] = useState('');
 
   // Synthesizer / Metronome state
   const [freqHz, setFreqHz] = useState(440);
@@ -303,6 +348,43 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to decode audio track from this file.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runOptionalFfmpegExport = async (format: 'mp3' | 'mp4') => {
+    if (!mediaFile) return;
+    setBusy(true);
+    setErrorMsg('');
+    setFfmpegStatus('Loading optional FFmpeg WASM core (~25 MB cached after first run)...');
+    try {
+      const instruction =
+        format === 'mp3'
+          ? `convert audio to mp3 bitrate 192k trim ${trimStart.toFixed(1)} to ${Math.max(trimStart + 0.5, trimEnd).toFixed(1)}`
+          : `convert video to mp4 h264 trim ${trimStart.toFixed(1)} to ${Math.max(trimStart + 0.5, trimEnd).toFixed(1)}`;
+      const res = await runFfmpegWasmTask(mediaFile, instruction, (p) => {
+        setFfmpegStatus(p.progress !== undefined ? `${p.stage} (${Math.round(p.progress)}%)` : p.stage);
+      });
+      const url = recordSessionResult({
+        name: res.file.name,
+        mime: res.file.type || (format === 'mp3' ? 'audio/mpeg' : 'video/mp4'),
+        blob: res.file,
+        toolId: tool.id,
+      });
+      setExportUrl(url);
+      setExportName(res.file.name);
+      setExportBytes(res.file.size);
+      setFfmpegStatus(res.summary);
+      onSuccess({
+        msg: `${res.summary} (${Math.round(res.file.size / 1024)} KB) via FFmpeg WASM.`,
+        inputBytes: mediaFile.size,
+        outputBytes: res.file.size,
+        fileHash: `${tool.id}-ffmpeg-${res.file.size}`,
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'FFmpeg WASM export unavailable in this browser session.');
+      setFfmpegStatus('');
     } finally {
       setBusy(false);
     }
@@ -522,8 +604,8 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
           [
             ['editor', 'Timeline & Audio Editor'],
             ['synth', 'Tone, Noise & Metronome'],
-            ['recorder', 'Screen / Cam / Voice'],
-            ['tts', 'Voice Synthesis (TTS)'],
+            ['recorder', 'Recorder'],
+            ['tts', 'Voice TTS'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -547,13 +629,22 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
               <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', maxWidth: 440 }}>
                 Load any MP4, WebM, MOV, MP3, or WAV file locally to inspect waveforms, trim timelines, change speed/volume/fade, reverse audio, or capture video frames.
               </div>
-              <button
-                type="button"
-                className="pill-btn-primary"
-                onClick={() => document.getElementById('forge-file-input')?.click()}
-              >
-                <UploadTrayIcon size={15} /> Choose Audio or Video File
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="pill-btn-primary"
+                  onClick={() => document.getElementById('forge-file-input')?.click()}
+                >
+                  <UploadTrayIcon size={15} /> Choose Audio or Video File
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  onClick={() => setSampleMediaFile(createSampleChimeWavFile())}
+                >
+                  Try Sample Audio (Chime)
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -634,11 +725,22 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
                 )}
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <button type="button" className="pill-btn-primary" disabled={busy} onClick={() => void processAudioLocally()}>
                   {busy ? 'Rendering Audio...' : 'Render & Export Audio (.wav)'}
                 </button>
+                <button type="button" className="pill-btn" disabled={busy} onClick={() => void runOptionalFfmpegExport('mp3')}>
+                  Export MP3 (FFmpeg WASM)
+                </button>
+                {mediaFile?.type.startsWith('video/') && (
+                  <button type="button" className="pill-btn" disabled={busy} onClick={() => void runOptionalFfmpegExport('mp4')}>
+                    Export MP4 (FFmpeg WASM)
+                  </button>
+                )}
               </div>
+              {ffmpegStatus && (
+                <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>{ffmpegStatus}</div>
+              )}
             </>
           )}
         </div>

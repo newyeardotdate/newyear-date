@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { decodeVibeShareHash, parseDashboardJson } from '@/ai/vibe-planner';
 import { sniffFileMagicBytes } from '@/engines/magic-bytes';
 import { TOOLS_MANIFEST, type CategoryId } from '@/registry/tools.manifest';
@@ -16,13 +16,16 @@ import {
 } from '@/components/icons/AtelierIcons';
 import { TopAtelierBar } from '@/components/layout/TopAtelierBar';
 import { NavigationRail } from '@/components/layout/NavigationRail';
-import { StudioRightPanel } from '@/components/layout/StudioRightPanel';
 import { ToastStack } from '@/components/layout/ToastStack';
 import { OmniDropZone } from '@/components/workspace/OmniDropZone';
 import {
   STUDIO_TOUR_STORAGE_KEY,
   StudioGuideTutorial,
 } from '@/components/workspace/StudioGuideTutorial';
+
+const StudioRightPanel = lazy(() =>
+  import('@/components/layout/StudioRightPanel').then((m) => ({ default: m.StudioRightPanel })),
+);
 
 const VibeDashboard = lazy(() =>
   import('@/components/VibeDashboard').then((m) => ({ default: m.VibeDashboard })),
@@ -68,7 +71,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const hydrateSavedDashboards = useWorkspaceStore((s) => s.hydrateSavedDashboards);
   const setTourOpen = useWorkspaceStore((s) => s.setTourOpen);
 
+  const [hydrated, setHydrated] = useState(false);
+
   useEffect(() => {
+    setHydrated(true);
     hydrateLocalPrefs();
     void hydrateSavedDashboards();
 
@@ -189,7 +195,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   };
 
   return (
-    <div className="studio-shell">
+    <div className="studio-shell" data-hydrated={hydrated ? 'true' : 'false'}>
       <input
         id="forge-file-input"
         type="file"
@@ -253,7 +259,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           </div>
         </main>
 
-        <StudioRightPanel />
+        {activeDrawer !== 'none' && (
+          <Suspense fallback={null}>
+            <StudioRightPanel />
+          </Suspense>
+        )}
       </div>
 
       {/* Canva-inspired fixed bottom mobile app dock (desktop hidden >= 901px) */}

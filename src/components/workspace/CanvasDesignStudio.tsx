@@ -315,6 +315,9 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   const [radiusPct, setRadiusPct] = useState(
     tool.slug.includes('circle') || tool.slug.includes('profile') ? 50 : tool.slug.includes('rounded') ? 14 : 0,
   );
+  const [cropZoomPct, setCropZoomPct] = useState(100);
+  const [cropPanX, setCropPanX] = useState(0);
+  const [cropPanY, setCropPanY] = useState(0);
 
   // Adjustments
   const [brightness, setBrightness] = useState(100);
@@ -357,8 +360,40 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   const [draftText, setDraftText] = useState('New Headline');
   const [draftFont, setDraftFont] = useState<FontStyleKind>('sans');
   const [draftColor, setDraftColor] = useState('#FFFFFF');
+  const [draftSizePx, setDraftSizePx] = useState(48);
+  const [overlayLogoImg, setOverlayLogoImg] = useState<HTMLImageElement | null>(null);
+  const [logoScalePct, setLogoScalePct] = useState(18);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [redactions, setRedactions] = useState<RedactBox[]>([]);
   const [dragLayerId, setDragLayerId] = useState<string | null>(null);
+
+  type CanvasSnapshot = {
+    presetId: string;
+    bgId: string;
+    frame: 'none' | 'shadow' | 'macos' | 'phone';
+    paddingPct: number;
+    radiusPct: number;
+    cropZoomPct: number;
+    cropPanX: number;
+    cropPanY: number;
+    brightness: number;
+    contrast: number;
+    saturation: number;
+    blurPx: number;
+    sepiaPct: number;
+    grayscalePct: number;
+    invertPct: number;
+    hueDeg: number;
+    pixelEffect: PixelEffect;
+    rotateDeg: 0 | 90 | 180 | 270;
+    flipH: boolean;
+    textLayers: TextLayer[];
+    redactions: RedactBox[];
+    strokes: BrushStroke[];
+  };
+  const [historyStack, setHistoryStack] = useState<CanvasSnapshot[]>([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+  const skipHistoryRef = useRef(false);
 
   const [loadedBitmap, setLoadedBitmap] = useState<HTMLImageElement | null>(null);
   const [paletteHexes, setPaletteHexes] = useState<string[]>([]);
@@ -375,6 +410,93 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     setPixelEffect(defaultEffectForSlug(tool.slug));
     setBrushMode(tool.slug.includes('draw') || tool.slug.includes('paint') || tool.slug.includes('freehand'));
   }, [tool.slug]);
+
+  useEffect(() => {
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false;
+      return;
+    }
+    const snap: CanvasSnapshot = {
+      presetId,
+      bgId,
+      frame,
+      paddingPct,
+      radiusPct,
+      cropZoomPct,
+      cropPanX,
+      cropPanY,
+      brightness,
+      contrast,
+      saturation,
+      blurPx,
+      sepiaPct,
+      grayscalePct,
+      invertPct,
+      hueDeg,
+      pixelEffect,
+      rotateDeg,
+      flipH,
+      textLayers,
+      redactions,
+      strokes,
+    };
+    const t = setTimeout(() => {
+      const serialized = JSON.stringify(snap);
+      setHistoryStack((prev) => {
+        const curHead = prev[historyIdx];
+        if (curHead && JSON.stringify(curHead) === serialized) return prev;
+        const sliced = prev.slice(0, historyIdx + 1);
+        const next = [...sliced, snap].slice(-25);
+        setHistoryIdx(next.length - 1);
+        return next;
+      });
+    }, 180);
+    return () => clearTimeout(t);
+  }, [
+    presetId, bgId, frame, paddingPct, radiusPct, cropZoomPct, cropPanX, cropPanY,
+    brightness, contrast, saturation, blurPx, sepiaPct, grayscalePct, invertPct,
+    hueDeg, pixelEffect, rotateDeg, flipH, textLayers, redactions, strokes, historyIdx,
+  ]);
+
+  const applyCanvasSnapshot = (snap: CanvasSnapshot) => {
+    skipHistoryRef.current = true;
+    setPresetId(snap.presetId);
+    setBgId(snap.bgId);
+    setFrame(snap.frame);
+    setPaddingPct(snap.paddingPct);
+    setRadiusPct(snap.radiusPct);
+    setCropZoomPct(snap.cropZoomPct);
+    setCropPanX(snap.cropPanX);
+    setCropPanY(snap.cropPanY);
+    setBrightness(snap.brightness);
+    setContrast(snap.contrast);
+    setSaturation(snap.saturation);
+    setBlurPx(snap.blurPx);
+    setSepiaPct(snap.sepiaPct);
+    setGrayscalePct(snap.grayscalePct);
+    setInvertPct(snap.invertPct);
+    setHueDeg(snap.hueDeg);
+    setPixelEffect(snap.pixelEffect);
+    setRotateDeg(snap.rotateDeg);
+    setFlipH(snap.flipH);
+    setTextLayers(snap.textLayers);
+    setRedactions(snap.redactions);
+    setStrokes(snap.strokes);
+  };
+
+  const handleUndoCanvas = () => {
+    if (historyIdx <= 0) return;
+    const nextIdx = historyIdx - 1;
+    setHistoryIdx(nextIdx);
+    applyCanvasSnapshot(historyStack[nextIdx]);
+  };
+
+  const handleRedoCanvas = () => {
+    if (historyIdx < 0 || historyIdx >= historyStack.length - 1) return;
+    const nextIdx = historyIdx + 1;
+    setHistoryIdx(nextIdx);
+    applyCanvasSnapshot(historyStack[nextIdx]);
+  };
 
   useEffect(() => {
     if (!imageFile) {
@@ -496,6 +618,11 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
       } else {
         drawH = innerW / imgAspect;
       }
+      const zoomScale = cropZoomPct / 100;
+      const panShiftX = (cropPanX / 100) * innerW;
+      const panShiftY = (cropPanY / 100) * contentH;
+      ctx.translate(panShiftX, panShiftY);
+      ctx.scale(zoomScale, zoomScale);
       ctx.drawImage(loadedBitmap, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     } else {
@@ -561,13 +688,31 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
       ctx.fillText(layer.text, layer.xPct * w, layer.yPct * h);
       ctx.restore();
     }
+
+    // 5. Optional Image / Logo Watermark Layer
+    if (overlayLogoImg) {
+      const targetLogoW = Math.max(24, Math.round((w * logoScalePct) / 100));
+      const logoAspect = overlayLogoImg.naturalWidth / Math.max(1, overlayLogoImg.naturalHeight);
+      const targetLogoH = Math.round(targetLogoW / logoAspect);
+      const lx = w - targetLogoW - Math.round(w * 0.04);
+      const ly = h - targetLogoH - Math.round(h * 0.04);
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.drawImage(overlayLogoImg, lx, ly, targetLogoW, targetLogoH);
+      ctx.restore();
+    }
   }, [
     targetDimensions,
     bgId,
     paddingPct,
     radiusPct,
+    cropZoomPct,
+    cropPanX,
+    cropPanY,
     frame,
     loadedBitmap,
+    overlayLogoImg,
+    logoScalePct,
     brightness,
     contrast,
     saturation,
@@ -707,7 +852,27 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
           </button>
         ))}
 
-        <div style={{ display: 'inline-flex', gap: 6, marginLeft: 'auto', flexShrink: 0 }}>
+        <div style={{ display: 'inline-flex', gap: 6, marginLeft: 'auto', flexShrink: 0, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="pill-btn"
+            style={{ height: 30, fontSize: '0.72rem', padding: '0 8px' }}
+            disabled={historyIdx <= 0}
+            onClick={handleUndoCanvas}
+            title="Undo canvas edit"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            style={{ height: 30, fontSize: '0.72rem', padding: '0 8px' }}
+            disabled={historyIdx < 0 || historyIdx >= historyStack.length - 1}
+            onClick={handleRedoCanvas}
+            title="Redo canvas edit"
+          >
+            Redo
+          </button>
           <button
             type="button"
             className="pill-btn"
@@ -787,7 +952,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
             ))}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
             <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               Padding {paddingPct}%
               <input type="range" min={0} max={24} value={paddingPct} onChange={(e) => setPaddingPct(Number(e.target.value))} />
@@ -796,6 +961,32 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
               Corners {radiusPct}%
               <input type="range" min={0} max={50} value={radiusPct} onChange={(e) => setRadiusPct(Number(e.target.value))} />
             </label>
+            <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Crop Zoom {cropZoomPct}%
+              <input type="range" min={100} max={250} value={cropZoomPct} onChange={(e) => setCropZoomPct(Number(e.target.value))} />
+            </label>
+            <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Pan X {cropPanX}%
+              <input type="range" min={-50} max={50} value={cropPanX} onChange={(e) => setCropPanX(Number(e.target.value))} />
+            </label>
+            <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Pan Y {cropPanY}%
+              <input type="range" min={-50} max={50} value={cropPanY} onChange={(e) => setCropPanY(Number(e.target.value))} />
+            </label>
+            {(cropZoomPct !== 100 || cropPanX !== 0 || cropPanY !== 0) && (
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ height: 26, fontSize: '0.71rem' }}
+                onClick={() => {
+                  setCropZoomPct(100);
+                  setCropPanX(0);
+                  setCropPanY(0);
+                }}
+              >
+                Reset Crop
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -998,6 +1189,22 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
               onChange={(e) => setDraftColor(e.target.value)}
               style={{ width: 32, height: 28, border: 'none', background: 'transparent', cursor: 'pointer' }}
             />
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Size {draftSizePx}px
+              <input
+                type="range"
+                min={20}
+                max={96}
+                value={draftSizePx}
+                onChange={(e) => {
+                  const sz = Number(e.target.value);
+                  setDraftSizePx(sz);
+                  setTextLayers((prev) =>
+                    prev.length > 0 ? prev.map((item, idx) => (idx === prev.length - 1 ? { ...item, sizePx: sz } : item)) : prev,
+                  );
+                }}
+              />
+            </label>
             <button
               type="button"
               className="pill-btn-primary"
@@ -1011,7 +1218,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
                     text: draftText.trim(),
                     xPct: 0.5,
                     yPct: 0.5,
-                    sizePx: 48,
+                    sizePx: draftSizePx,
                     color: draftColor,
                     font: draftFont,
                   },
@@ -1020,6 +1227,50 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
             >
               + Add to Canvas
             </button>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                  setOverlayLogoImg(img);
+                  URL.revokeObjectURL(url);
+                };
+                img.src = url;
+                e.currentTarget.value = '';
+              }}
+            />
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 28, fontSize: '0.72rem' }}
+              onClick={() => logoInputRef.current?.click()}
+            >
+              {overlayLogoImg ? 'Replace Logo / Sticker' : '+ Overlay Logo / Image'}
+            </button>
+            {overlayLogoImg && (
+              <>
+                <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Logo Size {logoScalePct}%
+                  <input type="range" min={8} max={45} value={logoScalePct} onChange={(e) => setLogoScalePct(Number(e.target.value))} />
+                </label>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ height: 26, fontSize: '0.71rem' }}
+                  onClick={() => setOverlayLogoImg(null)}
+                >
+                  Remove Logo
+                </button>
+              </>
+            )}
           </div>
           {textLayers.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

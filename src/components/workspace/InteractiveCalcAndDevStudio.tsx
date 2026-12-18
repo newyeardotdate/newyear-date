@@ -2,7 +2,41 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { generateQrSvg } from '@/engines/dev-data-engine';
 import type { ToolManifest } from '@/registry/tools.manifest';
 
-type StudioPane = 'calculator' | 'converter' | 'timer' | 'css' | 'crypto' | 'barcode';
+type StudioPane = 'calculator' | 'date' | 'converter' | 'timer' | 'css' | 'crypto' | 'barcode';
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').padEnd(6, '0');
+  return [
+    parseInt(clean.slice(0, 2), 16) || 0,
+    parseInt(clean.slice(2, 4), 16) || 0,
+    parseInt(clean.slice(4, 6), 16) || 0,
+  ];
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const [rs, gs, bs] = [r, g, b].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+}
+
+function wcagContrastRatio(hexA: string, hexB: string): number {
+  const l1 = relativeLuminance(hexToRgb(hexA));
+  const l2 = relativeLuminance(hexToRgb(hexB));
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function gcdNum(a: number, b: number): number {
+  let x = Math.abs(Math.round(a));
+  let y = Math.abs(Math.round(b));
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
 
 interface InteractiveCalcAndDevStudioProps {
   tool: ToolManifest;
@@ -10,10 +44,21 @@ interface InteractiveCalcAndDevStudioProps {
 }
 
 function resolveInitialPane(slug: string): StudioPane {
+  if (
+    slug.includes('date') ||
+    slug.includes('working-days') ||
+    slug.includes('add-days') ||
+    slug.includes('timezone') ||
+    slug.includes('relative-time') ||
+    slug.includes('week-') ||
+    slug.includes('iso-')
+  ) {
+    return 'date';
+  }
   if (slug.includes('stopwatch') || slug.includes('timer') || slug.includes('pomodoro') || slug.includes('countdown') || slug.includes('clock') || slug.includes('dice') || slug.includes('random-') || slug.includes('keyboard')) {
     return 'timer';
   }
-  if (slug.includes('gradient') || slug.includes('shadow') || slug.includes('border-radius') || slug.includes('contrast') || slug.includes('tailwind') || slug.includes('glassmorphism') || slug.includes('neumorphism') || slug.includes('brutalism') || slug.includes('css-') || slug.includes('type-scale') || slug.includes('font-') || slug.includes('clamp') || slug.includes('px-to-rem') || slug.includes('golden-ratio') || slug.includes('viewport') || slug.includes('grid-calc') || slug.includes('spacing') || slug.includes('color-tools')) {
+  if (slug.includes('gradient') || slug.includes('shadow') || slug.includes('border-radius') || slug.includes('contrast') || slug.includes('tailwind') || slug.includes('glassmorphism') || slug.includes('neumorphism') || slug.includes('brutalism') || slug.includes('css-') || slug.includes('type-scale') || slug.includes('font-') || slug.includes('clamp') || slug.includes('px-to-rem') || slug.includes('golden-ratio') || slug.includes('viewport') || slug.includes('grid-calc') || slug.includes('spacing') || slug.includes('color-tools') || slug.includes('aspect') || slug.includes('dpi')) {
     return 'css';
   }
   if (slug.includes('barcode') || slug.includes('wifi-qr') || slug.includes('vcard-qr') || slug.includes('qr-')) {
@@ -75,12 +120,21 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
   const [lastKey, setLastKey] = useState('Press any key');
   const [diceVal, setDiceVal] = useState(6);
 
-  // CSS Visual Generator state
+  // CSS Visual Generator & Aspect Ratio state
   const [cssBgA, setCssBgA] = useState('#B91C2B');
   const [cssBgB, setCssBgB] = useState('#1D1D1F');
   const [cssRadius, setCssRadius] = useState(18);
   const [cssBlur, setCssBlur] = useState(18);
   const [cssTextCol, setCssTextCol] = useState('#FFFFFF');
+  const [shadowY, setShadowY] = useState(14);
+  const [shadowBlur, setShadowBlur] = useState(32);
+  const [aspectW, setAspectW] = useState(1920);
+  const [aspectH, setAspectH] = useState(1080);
+
+  // Date & Timezone Toolkit state
+  const [startDate, setStartDate] = useState('2026-12-18');
+  const [endDate, setEndDate] = useState('2027-01-01');
+  const [daysOffset, setDaysOffset] = useState(30);
 
   // Crypto / Dev / RegEx state
   const [devInput, setDevInput] = useState('user@newyear.date\nhello@example.org');
@@ -195,7 +249,36 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
     }
   };
 
-  const generatedCssCode = `background: linear-gradient(135deg, ${cssBgA}, ${cssBgB});\nborder-radius: ${cssRadius}px;\nbackdrop-filter: blur(${cssBlur}px);\ncolor: ${cssTextCol};`;
+  const dateStats = useMemo(() => {
+    const a = new Date(`${startDate}T00:00:00`);
+    const b = new Date(`${endDate}T00:00:00`);
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) {
+      return { totalDays: 0, workDays: 0, weekendDays: 0, addedDate: '' };
+    }
+    const diffMs = b.getTime() - a.getTime();
+    const totalDays = Math.round(diffMs / 86400000);
+    const dir = totalDays >= 0 ? 1 : -1;
+    let workDays = 0;
+    let weekendDays = 0;
+    for (let i = 0; i < Math.abs(totalDays); i++) {
+      const cur = new Date(a.getTime() + dir * i * 86400000);
+      const day = cur.getDay();
+      if (day === 0 || day === 6) weekendDays++;
+      else workDays++;
+    }
+    const shifted = new Date(a.getTime() + daysOffset * 86400000);
+    const addedDate = shifted.toISOString().slice(0, 10);
+    return { totalDays, workDays, weekendDays, addedDate };
+  }, [startDate, endDate, daysOffset]);
+
+  const contrastRatio = useMemo(() => wcagContrastRatio(cssBgA, cssTextCol), [cssBgA, cssTextCol]);
+
+  const aspectRatioText = useMemo(() => {
+    const g = gcdNum(aspectW, aspectH);
+    return `${Math.round(aspectW / g)}:${Math.round(aspectH / g)}`;
+  }, [aspectW, aspectH]);
+
+  const generatedCssCode = `background: linear-gradient(135deg, ${cssBgA}, ${cssBgB});\nborder-radius: ${cssRadius}px;\nbackdrop-filter: blur(${cssBlur}px);\nbox-shadow: 0 ${shadowY}px ${shadowBlur}px rgba(0, 0, 0, 0.18);\ncolor: ${cssTextCol};`;
 
   return (
     <div className="visual-studio-root">
@@ -203,9 +286,10 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
         {(
           [
             ['calculator', 'Calculators'],
+            ['date', 'Dates & Timezones'],
             ['converter', 'Unit Converters'],
             ['timer', 'Timers & Keys'],
-            ['css', 'CSS & Color Studio'],
+            ['css', 'CSS, Contrast & Ratio'],
             ['crypto', 'WebCrypto & Dev'],
             ['barcode', 'QR & Barcode'],
           ] as const
@@ -250,6 +334,49 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
           <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
             <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent)' }}>{calcResult.primary}</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>{calcResult.detail}</div>
+          </div>
+        </div>
+      )}
+
+      {pane === 'date' && (
+        <div className="visual-subtool-panel">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Start Date
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+            </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              End Date
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+            </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Add/Subtract Days
+              <input type="number" value={daysOffset} onChange={(e) => setDaysOffset(Number(e.target.value) || 0)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+            <div style={{ padding: 10, borderRadius: 9, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Calendar Difference</div>
+              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent)' }}>{dateStats.totalDays} days</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{(dateStats.totalDays / 7).toFixed(1)} weeks</div>
+            </div>
+            <div style={{ padding: 10, borderRadius: 9, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Working Days (Mon–Fri)</div>
+              <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>{dateStats.workDays} days</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{dateStats.weekendDays} weekend days</div>
+            </div>
+            <div style={{ padding: 10, borderRadius: 9, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{daysOffset >= 0 ? `+${daysOffset}` : daysOffset} Days From Start</div>
+              <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 800 }}>{dateStats.addedDate}</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '6px 10px', borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            {(['UTC', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Asia/Tokyo'] as const).map((tz) => (
+              <span key={tz}>
+                <strong>{tz.split('/').pop()?.replace('_', ' ')}:</strong>{' '}
+                {new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', weekday: 'short' }).format(new Date())}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -320,14 +447,38 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
       {pane === 'css' && (
         <div className="visual-subtool-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-            <input type="color" value={cssBgA} aria-label="Color A" onChange={(e) => setCssBgA(e.target.value)} />
-            <input type="color" value={cssBgB} aria-label="Color B" onChange={(e) => setCssBgB(e.target.value)} />
-            <input type="color" value={cssTextCol} aria-label="Text Color" onChange={(e) => setCssTextCol(e.target.value)} />
-            <label style={{ fontSize: '0.73rem' }}>Radius {cssRadius}px <input type="range" min={0} max={48} value={cssRadius} onChange={(e) => setCssRadius(Number(e.target.value))} /></label>
-            <label style={{ fontSize: '0.73rem' }}>Blur {cssBlur}px <input type="range" min={0} max={32} value={cssBlur} onChange={(e) => setCssBlur(Number(e.target.value))} /></label>
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Bg A <input type="color" value={cssBgA} aria-label="Color A" onChange={(e) => setCssBgA(e.target.value)} />
+            </label>
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Bg B <input type="color" value={cssBgB} aria-label="Color B" onChange={(e) => setCssBgB(e.target.value)} />
+            </label>
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Text <input type="color" value={cssTextCol} aria-label="Text Color" onChange={(e) => setCssTextCol(e.target.value)} />
+            </label>
+            <label style={{ fontSize: '0.72rem' }}>Radius {cssRadius}px <input type="range" min={0} max={48} value={cssRadius} onChange={(e) => setCssRadius(Number(e.target.value))} /></label>
+            <label style={{ fontSize: '0.72rem' }}>Glass Blur {cssBlur}px <input type="range" min={0} max={32} value={cssBlur} onChange={(e) => setCssBlur(Number(e.target.value))} /></label>
+            <label style={{ fontSize: '0.72rem' }}>Shadow Blur {shadowBlur}px <input type="range" min={0} max={64} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} /></label>
+            <label style={{ fontSize: '0.72rem' }}>Shadow Y {shadowY}px <input type="range" min={0} max={40} value={shadowY} onChange={(e) => setShadowY(Number(e.target.value))} /></label>
           </div>
-          <div style={{ padding: 24, textAlign: 'center', fontWeight: 700, background: `linear-gradient(135deg, ${cssBgA}, ${cssBgB})`, borderRadius: cssRadius, color: cssTextCol }}>
-            Live Visual Preview · {tool.name}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '7px 10px', borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.74rem' }}>
+            <span><strong>WCAG Contrast:</strong> {contrastRatio.toFixed(2)}:1</span>
+            <span style={{ color: contrastRatio >= 4.5 ? 'var(--success)' : 'var(--danger)', fontWeight: 700 }}>
+              AA {contrastRatio >= 4.5 ? 'PASS' : 'FAIL'}
+            </span>
+            <span style={{ color: contrastRatio >= 7 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 700 }}>
+              AAA {contrastRatio >= 7 ? 'PASS' : 'FAIL'}
+            </span>
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Aspect:
+              <input type="number" value={aspectW} onChange={(e) => setAspectW(Math.max(1, Number(e.target.value) || 1))} style={{ width: 64, padding: '3px 6px', borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }} />
+              ×
+              <input type="number" value={aspectH} onChange={(e) => setAspectH(Math.max(1, Number(e.target.value) || 1))} style={{ width: 64, padding: '3px 6px', borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }} />
+              <strong className="mono">{aspectRatioText}</strong>
+            </span>
+          </div>
+          <div style={{ padding: 24, textAlign: 'center', fontWeight: 700, background: `linear-gradient(135deg, ${cssBgA}, ${cssBgB})`, borderRadius: cssRadius, color: cssTextCol, boxShadow: `0 ${shadowY}px ${shadowBlur}px rgba(0, 0, 0, 0.22)` }}>
+            Live Visual Preview · {tool.name} ({contrastRatio.toFixed(2)}:1)
           </div>
           <pre className="mono" style={{ margin: 0, padding: 8, borderRadius: 8, background: 'var(--bg-surface)', fontSize: '0.73rem', overflowX: 'auto' }}>{generatedCssCode}</pre>
         </div>

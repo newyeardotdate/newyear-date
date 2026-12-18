@@ -135,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v11');
+    expect(swText).toContain('newyear-shell-v12');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
@@ -300,5 +300,39 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     await expect(page.getByRole('tab', { name: /Timeline & Audio Editor/i })).toBeVisible({ timeout: 10000 });
     await page.locator('.mobile-app-dock .mobile-dock-tab', { hasText: 'Home' }).click();
     await expect(page.getByRole('heading', { name: /What will you create today\?/i })).toBeVisible();
+  });
+
+  test('verifies Batch B/3 upgrades: Date Calc, WCAG Contrast, .docx Word export, Sample Audio & Jump Back In', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+
+    // 1. Date & Business Day Calculator + World Clocks
+    await page.goto('/tools/date-difference', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('tab', { name: /Dates & Timezones/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Working Days \(Mon–Fri\)/i)).toBeVisible();
+
+    // 2. WCAG Contrast & Ratio
+    await page.goto('/tools/contrast-checker', { waitUntil: 'networkidle' });
+    await expect(page.getByText(/WCAG Contrast:/i)).toBeVisible({ timeout: 10000 });
+
+    // 3. Genuine OOXML .docx export in DocumentWordStudio
+    await page.goto('/tools/invoice-generator', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('button', { name: /Word \(\.docx\)/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Word \(\.docx\)/i }).click();
+    await expect(page.locator('a[download$=".docx"]').first()).toBeVisible({ timeout: 10000 });
+
+    // 4. 1-click Sample Audio Chime + WAV export in MediaTimelineStudio
+    await page.goto('/tools/audio-trimmer', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Try Sample Audio/i }).click();
+    await expect(page.getByRole('button', { name: /Render & Export Audio \(\.wav\)/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Render & Export Audio \(\.wav\)/i }).click();
+    await expect(page.locator('a[download$=".wav"]').first()).toBeVisible({ timeout: 10000 });
+
+    // 5. Return Home in Studio displays Jump Back In strip
+    await page.goto('/studio', { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.setItem('newyear_studio_tour_v1', 'done'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('.studio-launcher-grid .studio-launcher-card', { hasText: 'PDF Visual Studio' }).click();
+    await page.locator('.studio-rail .rail-item', { hasText: 'Home' }).click();
+    await expect(page.getByText(/Jump Back In/i)).toBeVisible({ timeout: 5000 });
   });
 });

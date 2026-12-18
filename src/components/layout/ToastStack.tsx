@@ -13,20 +13,7 @@ export const ToastStack: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      aria-live="polite"
-      style={{
-        position: 'fixed',
-        bottom: 18,
-        right: 20,
-        zIndex: 65,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        pointerEvents: 'none',
-        maxWidth: 320,
-      }}
-    >
+    <div aria-live="polite" className="toast-stack-host">
       {toasts.map((toast) => (
         <div
           key={toast.id}

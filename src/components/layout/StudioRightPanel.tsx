@@ -657,6 +657,11 @@ export const StudioRightPanel: React.FC = () => {
                       );
                     })}
                   </select>
+                  <span style={{ fontSize: '0.67rem', color: 'var(--text-muted)' }}>
+                    {cachedTiers[selectedTier]
+                      ? 'Weights are cached in local browser storage — ready completely offline.'
+                      : `Requires ${FORGE_MODEL_TIERS[selectedTier].approxSize} free storage (${FORGE_MODEL_TIERS[selectedTier].minRamGb} GB+ RAM). Wi-Fi recommended on mobile before first charge.`}
+                  </span>
                 </label>
 
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

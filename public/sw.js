@@ -1,7 +1,7 @@
 // Offline-first App-Shell & Immutable Asset Service Worker for newyear.date PWA (Step 5)
 // Caches the static shell, manifests, icons, and hashed /_astro/* chunks cleanly in Cache Storage
 // while preserving strict 0-upload client-side tool execution offline.
-const SHELL_CACHE = 'newyear-shell-v11';
+const SHELL_CACHE = 'newyear-shell-v12';
 const PRECACHE_URLS = [
   '/',
   '/studio',

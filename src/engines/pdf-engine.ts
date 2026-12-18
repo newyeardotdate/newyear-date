@@ -1,4 +1,37 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFCheckBox, PDFDocument, PDFDropdown, PDFTextField, StandardFonts, degrees, rgb } from 'pdf-lib';
+
+export interface PdfFormFieldSpec {
+  name: string;
+  kind: 'text' | 'checkbox' | 'dropdown';
+  value: string | boolean;
+  options?: string[];
+}
+
+export async function inspectPdfFormFields(buffer: ArrayBuffer): Promise<PdfFormFieldSpec[]> {
+  try {
+    const doc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+    const fields = doc.getForm().getFields();
+    const out: PdfFormFieldSpec[] = [];
+    for (const f of fields.slice(0, 60)) {
+      const name = f.getName();
+      if (f instanceof PDFTextField) {
+        out.push({ name, kind: 'text', value: f.getText() ?? '' });
+      } else if (f instanceof PDFCheckBox) {
+        out.push({ name, kind: 'checkbox', value: f.isChecked() });
+      } else if (f instanceof PDFDropdown) {
+        out.push({
+          name,
+          kind: 'dropdown',
+          value: f.getSelected()[0] ?? '',
+          options: f.getOptions(),
+        });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
 
 export interface PdfInspectionReport {
   pageCount: number;
@@ -297,11 +330,32 @@ export async function exportVisualEditedPdf(
     watermarkText?: string;
     addPageNumbers?: boolean;
     stripMetadata?: boolean;
+    formValues?: Record<string, string | boolean>;
   } = {},
 ): Promise<Uint8Array> {
   const loadedDocs = await Promise.all(
     sourceBuffers.map((buf) => PDFDocument.load(buf, { ignoreEncryption: true })),
   );
+  if (options.formValues && Object.keys(options.formValues).length > 0 && loadedDocs[0]) {
+    try {
+      const form = loadedDocs[0].getForm();
+      for (const field of form.getFields()) {
+        const val = options.formValues[field.getName()];
+        if (val === undefined) continue;
+        if (field instanceof PDFTextField && typeof val === 'string') {
+          field.setText(val);
+        } else if (field instanceof PDFCheckBox && typeof val === 'boolean') {
+          if (val) field.check();
+          else field.uncheck();
+        } else if (field instanceof PDFDropdown && typeof val === 'string' && val) {
+          field.select(val);
+        }
+      }
+      form.flatten();
+    } catch {
+      // Proceed cleanly if source AcroForm uses custom widgets
+    }
+  }
   const out = await PDFDocument.create();
   if (options.stripMetadata) {
     out.setTitle('');
