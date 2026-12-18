@@ -38,6 +38,34 @@ function gcdNum(a: number, b: number): number {
   return x || 1;
 }
 
+function decodeB64UrlJson(seg: string): unknown {
+  const b64 = seg.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(seg.length / 4) * 4, '=');
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function explainCronExpr(expr: string): string {
+  const parts = expr.trim().split(/\s+/);
+  if (parts.length !== 5) return 'Enter a 5-field cron expression (e.g. "0 9 * * 1-5").';
+  const [min, hr, dom, mon, dow] = parts;
+  const dowDesc =
+    dow === '*'
+      ? 'every day'
+      : dow === '1-5'
+        ? 'Monday through Friday'
+        : dow === '0,6'
+          ? 'weekends'
+          : `day-of-week (${dow})`;
+  const timeDesc =
+    hr === '*' && min === '*'
+      ? 'every minute'
+      : min.startsWith('*/')
+        ? `every ${min.slice(2)} minutes`
+        : `at ${hr === '*' ? 'every hour' : `${hr.padStart(2, '0')}:${min === '*' ? '00' : min.padStart(2, '0')}`}`;
+  const dateDesc = dom === '*' && mon === '*' ? '' : ` (day ${dom}, month ${mon})`;
+  return `Runs ${timeDesc} on ${dowDesc}${dateDesc}.`;
+}
+
 interface InteractiveCalcAndDevStudioProps {
   tool: ToolManifest;
   onSuccess: (info: { msg: string; inputBytes: number; outputBytes: number; fileHash: string }) => void;
@@ -143,8 +171,13 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
   const [chmodBits, setChmodBits] = useState({ ur: true, uw: true, ux: false, gr: true, gw: false, gx: false, or: true, ow: false, ox: false });
 
   // QR / Barcode state
+  const [qrMode, setQrMode] = useState<'text' | 'wifi'>('text');
   const [qrInput, setQrInput] = useState('https://newyear.date');
+  const [wifiSsid, setWifiSsid] = useState('MyStudioWiFi');
+  const [wifiPass, setWifiPass] = useState('Passphrase2027');
+  const [wifiEnc, setWifiEnc] = useState<'WPA' | 'WEP' | 'nopass'>('WPA');
   const [qrSvg, setQrSvg] = useState('');
+  const [cronInput, setCronInput] = useState('0 9 * * 1-5');
 
   useEffect(() => {
     setPane(resolveInitialPane(tool.slug));
@@ -278,6 +311,24 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
     return `${Math.round(aspectW / g)}:${Math.round(aspectH / g)}`;
   }, [aspectW, aspectH]);
 
+  const decodeJwtInput = () => {
+    const token = devInput.trim().split(/\s+/)[0] || '';
+    const parts = token.split('.');
+    if (parts.length < 2) {
+      setCryptoOut('Paste a 3-part JWT (header.payload.signature) into the box below to inspect.');
+      return;
+    }
+    try {
+      const header = decodeB64UrlJson(parts[0]);
+      const payload = decodeB64UrlJson(parts[1]) as Record<string, unknown>;
+      const exp = typeof payload.exp === 'number' ? payload.exp : null;
+      const expStatus = exp !== null ? (exp * 1000 > Date.now() ? `VALID (expires ${new Date(exp * 1000).toLocaleString()})` : `EXPIRED (${new Date(exp * 1000).toLocaleString()})`) : 'No exp claim';
+      setCryptoOut(`JWT Status: ${expStatus}\nHeader: ${JSON.stringify(header, null, 2)}\nPayload: ${JSON.stringify(payload, null, 2)}`);
+    } catch {
+      setCryptoOut('Could not Base64URL-decode JWT header/payload.');
+    }
+  };
+
   const generatedCssCode = `background: linear-gradient(135deg, ${cssBgA}, ${cssBgB});\nborder-radius: ${cssRadius}px;\nbackdrop-filter: blur(${cssBlur}px);\nbox-shadow: 0 ${shadowY}px ${shadowBlur}px rgba(0, 0, 0, 0.18);\ncolor: ${cssTextCol};`;
 
   return (
@@ -331,9 +382,15 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
               <input type="number" value={valC} onChange={(e) => setValC(Number(e.target.value) || 1)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
             </label>
           </div>
-          <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent)' }}>{calcResult.primary}</div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>{calcResult.detail}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{calcResult.detail}</div>
+            {(calcKind === 'loan' || calcKind === 'compound') && valA > 0 && (
+              <div style={{ display: 'flex', height: 8, borderRadius: 999, overflow: 'hidden', background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }} title="Principal vs Interest/Growth split">
+                <div style={{ width: '68%', background: 'var(--text-primary)' }} />
+                <div style={{ flex: 1, background: 'var(--accent)' }} />
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -493,6 +550,17 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
             <button type="button" className="pill-btn" style={{ height: 29, fontSize: '0.73rem' }} onClick={runRegexTest}>
               Test RegEx
             </button>
+            <button type="button" className="pill-btn" style={{ height: 29, fontSize: '0.73rem' }} onClick={decodeJwtInput}>
+              Inspect JWT
+            </button>
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 29, fontSize: '0.73rem' }}
+              onClick={() => setCryptoOut(`Cron ("${cronInput}"):\n${explainCronExpr(cronInput)}`)}
+            >
+              Explain Cron
+            </button>
             <button
               type="button"
               className="pill-btn"
@@ -502,6 +570,13 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
               Random UUID / Secret
             </button>
             <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, marginLeft: 'auto' }}>{chmodValue}</span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Cron:
+              <input type="text" value={cronInput} onChange={(e) => setCronInput(e.target.value)} className="mono" style={{ width: 130, padding: '4px 7px', borderRadius: 6, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.73rem' }} />
+            </label>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{explainCronExpr(cronInput)}</span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem' }}>
             {(Object.keys(chmodBits) as Array<keyof typeof chmodBits>).map((k) => (
@@ -519,10 +594,74 @@ export const InteractiveCalcAndDevStudio: React.FC<InteractiveCalcAndDevStudioPr
 
       {pane === 'barcode' && (
         <div className="visual-subtool-panel">
-          <input type="text" value={qrInput} onChange={(e) => setQrInput(e.target.value)} placeholder="Enter URL, Wi-Fi SSID, or code..." style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className={qrMode === 'text' ? 'pill-btn-primary' : 'pill-btn'} style={{ height: 27, fontSize: '0.72rem' }} onClick={() => setQrMode('text')}>URL / Text</button>
+            <button
+              type="button"
+              className={qrMode === 'wifi' ? 'pill-btn-primary' : 'pill-btn'}
+              style={{ height: 27, fontSize: '0.72rem' }}
+              onClick={() => {
+                setQrMode('wifi');
+                setQrInput(`WIFI:T:${wifiEnc};S:${wifiSsid};P:${wifiPass};;`);
+              }}
+            >
+              Wi-Fi Network QR
+            </button>
+          </div>
+          {qrMode === 'text' ? (
+            <input type="text" value={qrInput} onChange={(e) => setQrInput(e.target.value)} placeholder="Enter URL, Wi-Fi SSID, or code..." style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+              <input
+                type="text"
+                value={wifiSsid}
+                placeholder="Wi-Fi Name (SSID)"
+                onChange={(e) => {
+                  const s = e.target.value;
+                  setWifiSsid(s);
+                  setQrInput(`WIFI:T:${wifiEnc};S:${s};P:${wifiPass};;`);
+                }}
+                style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+              />
+              <input
+                type="text"
+                value={wifiPass}
+                placeholder="Wi-Fi Password"
+                onChange={(e) => {
+                  const p = e.target.value;
+                  setWifiPass(p);
+                  setQrInput(`WIFI:T:${wifiEnc};S:${wifiSsid};P:${p};;`);
+                }}
+                style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+              />
+              <select
+                value={wifiEnc}
+                onChange={(e) => {
+                  const enc = e.target.value as 'WPA' | 'WEP' | 'nopass';
+                  setWifiEnc(enc);
+                  setQrInput(`WIFI:T:${enc};S:${wifiSsid};P:${wifiPass};;`);
+                }}
+                style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+              >
+                <option value="WPA">WPA/WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Open (No Pass)</option>
+              </select>
+            </div>
+          )}
           {qrSvg && (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: 12, background: '#fff', borderRadius: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: 12, background: '#fff', borderRadius: 10 }}>
               <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`} alt="Generated QR code" style={{ width: 190, height: 190 }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a
+                  href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`}
+                  download="newyear-qr.svg"
+                  className="pill-btn-primary"
+                  style={{ height: 28, fontSize: '0.73rem', textDecoration: 'none' }}
+                >
+                  Download QR (.svg)
+                </a>
+              </div>
             </div>
           )}
         </div>

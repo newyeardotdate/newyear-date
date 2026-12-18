@@ -140,6 +140,10 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
   const [extractedPageText, setExtractedPageText] = useState('');
   const [extractingText, setExtractingText] = useState(false);
+  const [stampAllPages, setStampAllPages] = useState(false);
+  const [pdfSearchQuery, setPdfSearchQuery] = useState('');
+  const [pdfSearchHits, setPdfSearchHits] = useState<{ pageIdx: number; snippet: string }[]>([]);
+  const [searchingPdf, setSearchingPdf] = useState(false);
 
   useEffect(() => {
     setTab(getInitialTab(tool.slug));
@@ -315,6 +319,26 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     (xPct = 0.56, yPct = 0.72, dataUrl?: string) => {
       const url = dataUrl || readySigPng;
       if (!url) return;
+      if (stampAllPages && pages.length > 1) {
+        const createdIds: string[] = [];
+        const newItems: PdfVisualOverlay[] = pages.map((_, idx) => {
+          const id = `ov-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
+          createdIds.push(id);
+          return {
+            id,
+            pageIdx: idx,
+            kind: 'signature',
+            xPct: Math.max(0.02, Math.min(0.68, xPct)),
+            yPct: Math.max(0.02, Math.min(0.84, yPct)),
+            wPct: 0.28,
+            hPct: 0.1,
+            pngDataUrl: url,
+          };
+        });
+        setOverlays((prev) => [...prev, ...newItems]);
+        if (createdIds[0]) setSelectedOverlayId(createdIds[0]);
+        return;
+      }
       const id = `ov-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
       setOverlays((prev) => [
         ...prev,
@@ -331,7 +355,7 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       ]);
       setSelectedOverlayId(id);
     },
-    [activePageIdx, readySigPng],
+    [activePageIdx, readySigPng, stampAllPages, pages],
   );
 
   const stagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -531,6 +555,79 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
     }
   };
 
+  const handleSplitPagesToZip = async () => {
+    if (sourceBuffers.length === 0 || pages.length === 0) return;
+    setExporting(true);
+    setLoadError('');
+    try {
+      const entries: Record<string, Uint8Array> = {};
+      for (let i = 0; i < pages.length; i++) {
+        const spec = pages[i];
+        const singlePdf = await exportVisualEditedPdf(
+          sourceBuffers,
+          [{ sourceDocIndex: spec.sourceDocIndex, sourcePageIndex: spec.sourcePageIndex, extraRotation: spec.extraRotation }],
+          overlays.filter((o) => o.pageIdx === i).map((o) => ({ ...o, pageIdx: 0 })),
+          {
+            watermarkText: watermarkText.trim() || undefined,
+            stripMetadata: stripMeta,
+          },
+        );
+        entries[`page-${String(i + 1).padStart(2, '0')}.pdf`] = singlePdf;
+      }
+      const zipped = zipSync(entries);
+      const blob = new Blob([zipped as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
+      const fileName = `${(pdfFiles[0]?.name || 'document').replace(/\.pdf$/i, '')}-split-pages.zip`;
+      const url = recordSessionResult({ name: fileName, mime: 'application/zip', blob, toolId: tool.id });
+      setExportUrl(url);
+      setExportName(fileName);
+      setExportBytes(blob.size);
+      onSuccess({
+        msg: `Split ${pages.length} individual PDF pages into ${fileName}.`,
+        inputBytes: pdfFiles.reduce((s, f) => s + f.size, 0),
+        outputBytes: blob.size,
+        fileHash: `${tool.id}-splitzip-${pages.length}`,
+      });
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Split to ZIP failed.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleSearchAllPages = async () => {
+    const q = pdfSearchQuery.trim().toLowerCase();
+    if (!q || sourceBuffers.length === 0 || pages.length === 0) {
+      setPdfSearchHits([]);
+      return;
+    }
+    setSearchingPdf(true);
+    try {
+      const hits: { pageIdx: number; snippet: string }[] = [];
+      for (let i = 0; i < pages.length; i++) {
+        const spec = pages[i];
+        const buf = sourceBuffers[spec.sourceDocIndex];
+        if (!buf) continue;
+        const task = pdfjsLib.getDocument({ data: buf.slice(0) });
+        const doc = await task.promise;
+        const page = await doc.getPage(spec.sourcePageIndex + 1);
+        const content = await page.getTextContent();
+        const text = content.items.map((it) => ('str' in it ? it.str : '')).join(' ');
+        const idx = text.toLowerCase().indexOf(q);
+        if (idx !== -1) {
+          const start = Math.max(0, idx - 24);
+          const snippet = text.slice(start, Math.min(text.length, idx + q.length + 32)).trim();
+          hits.push({ pageIdx: i, snippet });
+        }
+        await task.destroy();
+      }
+      setPdfSearchHits(hits);
+    } catch {
+      setPdfSearchHits([]);
+    } finally {
+      setSearchingPdf(false);
+    }
+  };
+
   const handleExportImagesZip = async (fmt: 'png' | 'jpeg') => {
     if (sourceBuffers.length === 0 || pages.length === 0) return;
     setExporting(true);
@@ -642,6 +739,72 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
       </div>
 
       {/* Contextual Tool Controls Strip */}
+      {tab === 'pages' && (
+        <div className="visual-subtool-panel">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 29, fontSize: '0.73rem' }}
+              disabled={pages.length < 2}
+              onClick={() => setPages((prev) => [...prev].reverse())}
+            >
+              Reverse Order
+            </button>
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 29, fontSize: '0.73rem' }}
+              disabled={exporting || pages.length === 0}
+              onClick={() => void handleSplitPagesToZip()}
+            >
+              Split Each Page (.zip)
+            </button>
+            {overlays.filter((o) => o.kind === 'redact').length > 0 && (
+              <span className="pill-btn" style={{ height: 26, fontSize: '0.71rem', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
+                {overlays.filter((o) => o.kind === 'redact').length} Redacted Zones Armed
+              </span>
+            )}
+            <div style={{ display: 'inline-flex', gap: 6, flex: 1, minWidth: 210, marginLeft: 'auto' }}>
+              <input
+                type="text"
+                value={pdfSearchQuery}
+                onChange={(e) => setPdfSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSearchAllPages();
+                }}
+                placeholder="Search text across pages..."
+                style={{ flex: 1, padding: '5px 8px', borderRadius: 7, background: 'var(--bg-canvas)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', fontSize: '0.75rem' }}
+              />
+              <button
+                type="button"
+                className="pill-btn-primary"
+                style={{ height: 29, fontSize: '0.72rem' }}
+                disabled={searchingPdf}
+                onClick={() => void handleSearchAllPages()}
+              >
+                {searchingPdf ? 'Searching...' : 'Find'}
+              </button>
+            </div>
+          </div>
+          {pdfSearchHits.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {pdfSearchHits.map((h) => (
+                <button
+                  key={`hit-${h.pageIdx}`}
+                  type="button"
+                  className={activePageIdx === h.pageIdx ? 'pill-btn-primary' : 'pill-btn'}
+                  style={{ height: 25, fontSize: '0.7rem', padding: '0 8px' }}
+                  onClick={() => setActivePageIdx(h.pageIdx)}
+                >
+                  Page {h.pageIdx + 1}: "{h.snippet.slice(0, 28)}…"
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {tab === 'sign' && (
         <div className="visual-subtool-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -657,6 +820,10 @@ export const PdfVisualStudio: React.FC<PdfVisualStudioProps> = ({
                 {m}
               </button>
             ))}
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 4 }}>
+              <input type="checkbox" checked={stampAllPages} onChange={(e) => setStampAllPages(e.target.checked)} />
+              Apply to All Pages ({pages.length})
+            </label>
             <div style={{ display: 'inline-flex', gap: 4, marginLeft: 'auto' }}>
               {(
                 [

@@ -139,6 +139,13 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
   const [fadeSec, setFadeSec] = useState(tool.slug.includes('fade') ? 1.5 : 0);
   const [reverseAudio, setReverseAudio] = useState(tool.slug.includes('reverse'));
   const [monoAudio, setMonoAudio] = useState(tool.slug.includes('mono'));
+  const [eqBassDb, setEqBassDb] = useState(0);
+  const [eqPresenceDb, setEqPresenceDb] = useState(0);
+  const [eqAirDb, setEqAirDb] = useState(0);
+  const [voiceCompress, setVoiceCompress] = useState(false);
+  const [stripSilence, setStripSilence] = useState(false);
+  const [waveView, setWaveView] = useState<'waveform' | 'spectrum'>('waveform');
+  const [videoGrade, setVideoGrade] = useState<'none' | 'cinema' | 'noir' | 'warm'>('none');
   const [overlayText, setOverlayText] = useState(
     tool.slug.includes('birthday') ? 'Happy Birthday!' : 'newyear.date Clip',
   );
@@ -146,6 +153,7 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
 
   // Waveform / status
   const waveformRef = useRef<HTMLCanvasElement | null>(null);
+  const decodedAudioRef = useRef<AudioBuffer | null>(null);
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const [mediaSummary, setMediaSummary] = useState('');
   const [busy, setBusy] = useState(false);
@@ -183,8 +191,59 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
     setMode(getInitialMediaMode(tool.slug));
   }, [tool.slug]);
 
+  const redrawWaveformCanvas = (decoded: AudioBuffer | null, viewMode: 'waveform' | 'spectrum') => {
+    const canvas = waveformRef.current;
+    if (!canvas || !decoded) return;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    const data = decoded.getChannelData(0);
+    if (viewMode === 'waveform') {
+      const step = Math.max(1, Math.floor(data.length / canvas.width));
+      const mid = canvas.height / 2;
+      c.fillStyle = '#B91C2B';
+      for (let x = 0; x < canvas.width; x++) {
+        let peak = 0;
+        const base = x * step;
+        for (let j = 0; j < step && base + j < data.length; j += Math.max(1, Math.floor(step / 8))) {
+          const v = Math.abs(data[base + j]);
+          if (v > peak) peak = v;
+        }
+        const barH = Math.max(2, peak * canvas.height * 0.9);
+        c.fillRect(x, mid - barH / 2, 1.5, barH);
+      }
+      return;
+    }
+    // 48-Band Energy Spectrum Visualizer across sub-bands
+    const bands = 48;
+    const barW = canvas.width / bands;
+    const sliceLen = Math.min(8192, data.length);
+    const step = Math.max(1, Math.floor(data.length / sliceLen));
+    for (let b = 0; b < bands; b++) {
+      const freqNorm = (b + 1) / bands;
+      let acc = 0;
+      const win = Math.max(8, Math.floor(sliceLen / bands));
+      const start = Math.floor((b / bands) * Math.max(1, data.length - win * step));
+      for (let k = 1; k < win; k++) {
+        const cur = data[start + k * step] ?? 0;
+        const prev = data[start + (k - 1) * step] ?? 0;
+        const diff = Math.abs(cur - prev * (1 - freqNorm * 0.85));
+        acc += diff;
+      }
+      const mag = Math.min(1, (acc / win) * (1.8 + freqNorm * 2.2));
+      const h = Math.max(4, mag * (canvas.height - 8));
+      c.fillStyle = b > 30 ? '#F25F6C' : '#B91C2B';
+      c.fillRect(b * barW + 2, canvas.height - h, Math.max(3, barW - 4), h);
+    }
+  };
+
+  useEffect(() => {
+    redrawWaveformCanvas(decodedAudioRef.current, waveView);
+  }, [waveView]);
+
   useEffect(() => {
     if (!mediaFile) {
+      decodedAudioRef.current = null;
       setMediaUrl(null);
       setMediaSummary('');
       return;
@@ -203,33 +262,14 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
         const ctx = new AudioCtx();
         try {
           const decoded = await ctx.decodeAudioData(buf.slice(0));
+          decodedAudioRef.current = decoded;
           setDurationSec(decoded.duration);
           setTrimStart(0);
           setTrimEnd(Number(decoded.duration.toFixed(2)));
           setMediaSummary(
             `${mediaFile.name} · ${decoded.duration.toFixed(2)}s · ${decoded.sampleRate} Hz · ${decoded.numberOfChannels} ch`,
           );
-          const canvas = waveformRef.current;
-          if (canvas) {
-            const c = canvas.getContext('2d');
-            if (c) {
-              c.clearRect(0, 0, canvas.width, canvas.height);
-              const data = decoded.getChannelData(0);
-              const step = Math.max(1, Math.floor(data.length / canvas.width));
-              const mid = canvas.height / 2;
-              c.fillStyle = '#B91C2B';
-              for (let x = 0; x < canvas.width; x++) {
-                let peak = 0;
-                const base = x * step;
-                for (let j = 0; j < step && base + j < data.length; j += Math.max(1, Math.floor(step / 8))) {
-                  const v = Math.abs(data[base + j]);
-                  if (v > peak) peak = v;
-                }
-                const barH = Math.max(2, peak * canvas.height * 0.9);
-                c.fillRect(x, mid - barH / 2, 1.5, barH);
-              }
-            }
-          }
+          redrawWaveformCanvas(decoded, waveView);
         } catch {
           setMediaSummary(`${mediaFile.name} · ${(mediaFile.size / 1024).toFixed(1)} KB`);
         } finally {
@@ -284,21 +324,57 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
       );
       const srcLen = endSample - startSample;
       const outChannels = monoAudio ? 1 : decoded.numberOfChannels;
-      const outLen = Math.max(100, Math.floor(srcLen / Math.max(0.25, speedRate)));
 
-      const offline = new OfflineAudioContext(outChannels, outLen, decoded.sampleRate);
-      const sliceBuf = offline.createBuffer(outChannels, srcLen, decoded.sampleRate);
-
-      for (let c = 0; c < outChannels; c++) {
-        const dst = sliceBuf.getChannelData(c);
+      // Optional dead-air silence trim pass (>160ms under -38dB threshold)
+      const rawChans: Float32Array[] = Array.from({ length: outChannels }, (_, c) => {
+        const arr = new Float32Array(srcLen);
         const src = decoded.getChannelData(Math.min(c, decoded.numberOfChannels - 1));
         const other = monoAudio && decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
         for (let i = 0; i < srcLen; i++) {
           const readIdx = reverseAudio ? endSample - 1 - i : startSample + i;
           let s = src[readIdx] ?? 0;
           if (other) s = (s + (other[readIdx] ?? 0)) * 0.5;
-          dst[i] = s;
+          arr[i] = s;
         }
+        return arr;
+      });
+
+      let activeLen = srcLen;
+      let finalChans = rawChans;
+      if (stripSilence) {
+        const winSamples = Math.max(1, Math.floor(decoded.sampleRate * 0.04));
+        const keepFlags = new Uint8Array(srcLen);
+        for (let w = 0; w < srcLen; w += winSamples) {
+          let peak = 0;
+          const lim = Math.min(srcLen, w + winSamples);
+          for (let i = w; i < lim; i++) {
+            const v = Math.abs(rawChans[0][i]);
+            if (v > peak) peak = v;
+          }
+          if (peak >= 0.015) {
+            keepFlags.fill(1, Math.max(0, w - winSamples), Math.min(srcLen, lim + winSamples));
+          }
+        }
+        let keptCount = 0;
+        for (let i = 0; i < srcLen; i++) if (keepFlags[i]) keptCount++;
+        if (keptCount > Math.min(srcLen, decoded.sampleRate * 0.2)) {
+          activeLen = keptCount;
+          finalChans = rawChans.map((ch) => {
+            const compacted = new Float32Array(keptCount);
+            let p = 0;
+            for (let i = 0; i < srcLen; i++) {
+              if (keepFlags[i]) compacted[p++] = ch[i];
+            }
+            return compacted;
+          });
+        }
+      }
+
+      const outLen = Math.max(100, Math.floor(activeLen / Math.max(0.25, speedRate)));
+      const offline = new OfflineAudioContext(outChannels, outLen, decoded.sampleRate);
+      const sliceBuf = offline.createBuffer(outChannels, activeLen, decoded.sampleRate);
+      for (let c = 0; c < outChannels; c++) {
+        sliceBuf.copyToChannel(new Float32Array(finalChans[c]), c);
       }
 
       // Normalize if requested
@@ -331,7 +407,33 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
         gainNode.gain.value = targetGain;
       }
 
-      source.connect(gainNode).connect(offline.destination);
+      const bassEq = offline.createBiquadFilter();
+      bassEq.type = 'lowshelf';
+      bassEq.frequency.value = 120;
+      bassEq.gain.value = eqBassDb;
+
+      const presEq = offline.createBiquadFilter();
+      presEq.type = 'peaking';
+      presEq.frequency.value = 2500;
+      presEq.Q.value = 1.1;
+      presEq.gain.value = eqPresenceDb;
+
+      const airEq = offline.createBiquadFilter();
+      airEq.type = 'highshelf';
+      airEq.frequency.value = 8000;
+      airEq.gain.value = eqAirDb;
+
+      let tail: AudioNode = source.connect(bassEq).connect(presEq).connect(airEq);
+      if (voiceCompress) {
+        const comp = offline.createDynamicsCompressor();
+        comp.threshold.value = -24;
+        comp.knee.value = 18;
+        comp.ratio.value = 5;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.16;
+        tail = tail.connect(comp);
+      }
+      tail.connect(gainNode).connect(offline.destination);
       source.start();
       const rendered = await offline.startRendering();
       const wavBlob = encodeWavPcm16(rendered);
@@ -401,7 +503,16 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
     if (!ctx) return;
     ctx.translate(c.width / 2, c.height / 2);
     ctx.rotate((videoRotate * Math.PI) / 180);
+    if (videoGrade !== 'none') {
+      ctx.filter =
+        videoGrade === 'cinema'
+          ? 'contrast(122%) saturate(112%) brightness(96%)'
+          : videoGrade === 'noir'
+            ? 'grayscale(100%) contrast(128%)'
+            : 'sepia(32%) saturate(118%) brightness(104%)';
+    }
     ctx.drawImage(v, -v.videoWidth / 2, -v.videoHeight / 2);
+    ctx.filter = 'none';
     if (overlayText.trim()) {
       ctx.rotate((-videoRotate * Math.PI) / 180);
       ctx.fillStyle = '#FFFFFF';
@@ -659,11 +770,43 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
                     borderRadius: 10,
                     background: '#000',
                     transform: `rotate(${videoRotate}deg)`,
+                    filter:
+                      videoGrade === 'cinema'
+                        ? 'contrast(122%) saturate(112%) brightness(96%)'
+                        : videoGrade === 'noir'
+                          ? 'grayscale(100%) contrast(128%)'
+                          : videoGrade === 'warm'
+                            ? 'sepia(32%) saturate(118%) brightness(104%)'
+                            : 'none',
                   }}
                 />
               ) : (
                 <audio src={mediaUrl} controls style={{ width: '100%' }} />
               )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  Audio Analyzer
+                </span>
+                <div style={{ display: 'inline-flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    className={waveView === 'waveform' ? 'pill-btn-primary' : 'pill-btn'}
+                    style={{ height: 24, fontSize: '0.69rem', padding: '0 8px' }}
+                    onClick={() => setWaveView('waveform')}
+                  >
+                    Waveform
+                  </button>
+                  <button
+                    type="button"
+                    className={waveView === 'spectrum' ? 'pill-btn-primary' : 'pill-btn'}
+                    style={{ height: 24, fontSize: '0.69rem', padding: '0 8px' }}
+                    onClick={() => setWaveView('spectrum')}
+                  >
+                    Frequency Spectrum
+                  </button>
+                </div>
+              </div>
 
               <canvas
                 ref={waveformRef}
@@ -706,11 +849,43 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
                   <input type="checkbox" checked={monoAudio} onChange={(e) => setMonoAudio(e.target.checked)} />
                   Mono Mixdown
                 </label>
+                <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <input type="checkbox" checked={voiceCompress} onChange={(e) => setVoiceCompress(e.target.checked)} />
+                  Studio Voice Compressor
+                </label>
+                <label style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <input type="checkbox" checked={stripSilence} onChange={(e) => setStripSilence(e.target.checked)} />
+                  Auto-Trim Silence
+                </label>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ height: 26, fontSize: '0.71rem' }}
+                  onClick={() => {
+                    setEqBassDb(-2);
+                    setEqPresenceDb(5);
+                    setEqAirDb(4);
+                    setVoiceCompress(true);
+                  }}
+                >
+                  Podcast Voice Enhance
+                </button>
                 {mediaFile?.type.startsWith('video/') && (
                   <>
                     <button type="button" className="pill-btn" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => setVideoRotate((r) => ((r + 90) % 360) as 0 | 90 | 180 | 270)}>
                       Rotate 90°
                     </button>
+                    <select
+                      aria-label="Video color grade"
+                      value={videoGrade}
+                      onChange={(e) => setVideoGrade(e.target.value as 'none' | 'cinema' | 'noir' | 'warm')}
+                      style={{ padding: '4px 7px', borderRadius: 6, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.72rem' }}
+                    >
+                      <option value="none">Grade: Normal</option>
+                      <option value="cinema">Grade: Cinema</option>
+                      <option value="noir">Grade: B&amp;W Noir</option>
+                      <option value="warm">Grade: Warm Film</option>
+                    </select>
                     <input
                       type="text"
                       value={overlayText}
@@ -723,6 +898,22 @@ export const MediaTimelineStudio: React.FC<MediaTimelineStudioProps> = ({
                     </button>
                   </>
                 )}
+              </div>
+
+              {/* 3-Band Parametric Voice EQ */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, padding: 8, borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+                <label style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  EQ Bass 120Hz ({eqBassDb > 0 ? `+${eqBassDb}` : eqBassDb} dB)
+                  <input type="range" min={-12} max={12} value={eqBassDb} onChange={(e) => setEqBassDb(Number(e.target.value))} />
+                </label>
+                <label style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  EQ Presence 2.5kHz ({eqPresenceDb > 0 ? `+${eqPresenceDb}` : eqPresenceDb} dB)
+                  <input type="range" min={-12} max={12} value={eqPresenceDb} onChange={(e) => setEqPresenceDb(Number(e.target.value))} />
+                </label>
+                <label style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  EQ Air 8kHz ({eqAirDb > 0 ? `+${eqAirDb}` : eqAirDb} dB)
+                  <input type="range" min={-12} max={12} value={eqAirDb} onChange={(e) => setEqAirDb(Number(e.target.value))} />
+                </label>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>

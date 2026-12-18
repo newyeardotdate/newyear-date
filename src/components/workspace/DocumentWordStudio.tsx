@@ -109,15 +109,21 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
   );
 
   // Business Invoice / Receipt state
+  const [bizKind, setBizKind] = useState<'INVOICE' | 'QUOTE' | 'PURCHASE ORDER' | 'RECEIPT'>('INVOICE');
+  const [currencySym, setCurrencySym] = useState<'$' | '€' | '£' | '₹'>('$');
   const [senderName, setSenderName] = useState('Acme Studio LLC');
   const [clientName, setClientName] = useState('Global Client Inc.');
   const [docNumber, setDocNumber] = useState('INV-2026-1001');
+  const [dueDate, setDueDate] = useState('2027-01-15');
   const [lineItems, setLineItems] = useState('Design & Engineering Sprint | 1 | 1200\nBrowser Privacy Audit | 2 | 350');
   const [taxPct, setTaxPct] = useState(0);
+  const [discountPct, setDiscountPct] = useState(0);
+  const [bizNotes, setBizNotes] = useState('Net 15 · Zero third-party fees');
 
   // Find/Replace controls
   const [findQuery, setFindQuery] = useState('');
   const [replaceWith, setReplaceWith] = useState('');
+  const [findRegex, setFindRegex] = useState(false);
 
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [exportName, setExportName] = useState('');
@@ -158,7 +164,14 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
     const actionVerbs = (docText.match(/\b(led|built|shipped|reduced|improved|launched|created|designed|managed|delivered)\b/gi) ?? []).length;
     const numericImpact = (docText.match(/\b\d+%|\$\d+|\b\d+x\b/gi) ?? []).length;
     const atsScore = Math.min(100, Math.round(40 + Math.min(30, actionVerbs * 8) + Math.min(30, numericImpact * 10)));
-    return { words, chars, sentences, paragraphs, readMin, tokens, atsScore, actionVerbs, numericImpact };
+    const passiveHits = (docText.match(/\b(was|were|is|are|been)\s+\w+ed\b/gi) ?? []).length;
+    const syllablesApprox = docText.trim()
+      ? (docText.toLowerCase().match(/[aeiouy]+/g) ?? []).length
+      : 0;
+    const avgWordsPerSent = sentences > 0 ? words / sentences : words;
+    const avgSylPerWord = words > 0 ? syllablesApprox / words : 1.4;
+    const readingEase = Math.max(0, Math.min(100, Math.round(206.835 - 1.015 * avgWordsPerSent - 84.6 * avgSylPerWord)));
+    return { words, chars, sentences, paragraphs, readMin, tokens, atsScore, actionVerbs, numericImpact, passiveHits, readingEase };
   }, [docText]);
 
   const parsedInvoice = useMemo(() => {
@@ -172,9 +185,23 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
       return { desc: cols[0], qty, rate, total: qty * rate };
     });
     const subtotal = items.reduce((s, r) => s + r.total, 0);
-    const tax = (subtotal * taxPct) / 100;
-    return { items, subtotal, tax, grandTotal: subtotal + tax };
-  }, [lineItems, taxPct]);
+    const discountAmt = (subtotal * discountPct) / 100;
+    const taxable = Math.max(0, subtotal - discountAmt);
+    const tax = (taxable * taxPct) / 100;
+    return { items, subtotal, discountAmt, tax, grandTotal: taxable + tax };
+  }, [lineItems, taxPct, discountPct]);
+
+  const findMatchCount = useMemo(() => {
+    if (!findQuery) return 0;
+    try {
+      if (findRegex) {
+        return (docText.match(new RegExp(findQuery, 'g')) ?? []).length;
+      }
+      return docText.split(findQuery).length - 1;
+    } catch {
+      return 0;
+    }
+  }, [docText, findQuery, findRegex]);
 
   const diffLines = useMemo(() => {
     const a = docText.split(/\r?\n/);
@@ -223,19 +250,21 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
     const bodyForPdf =
       tab === 'business'
         ? [
-            `Document: ${docNumber}`,
+            `${bizKind} · #${docNumber}`,
             `From: ${senderName}`,
             `To: ${clientName}`,
-            `Date: ${new Date().toLocaleDateString()}`,
+            `Issued: ${new Date().toLocaleDateString()} · Due: ${dueDate}`,
             '',
             'Line Items:',
             ...parsedInvoice.items.map(
-              (it) => `• ${it.desc} (Qty ${it.qty} × $${it.rate.toFixed(2)}) = $${it.total.toFixed(2)}`,
+              (it) => `• ${it.desc} (Qty ${it.qty} × ${currencySym}${it.rate.toFixed(2)}) = ${currencySym}${it.total.toFixed(2)}`,
             ),
             '',
-            `Subtotal: $${parsedInvoice.subtotal.toFixed(2)}`,
-            `Tax (${taxPct}%): $${parsedInvoice.tax.toFixed(2)}`,
-            `TOTAL DUE: $${parsedInvoice.grandTotal.toFixed(2)}`,
+            `Subtotal: ${currencySym}${parsedInvoice.subtotal.toFixed(2)}`,
+            ...(discountPct > 0 ? [`Discount (${discountPct}%): -${currencySym}${parsedInvoice.discountAmt.toFixed(2)}`] : []),
+            `Tax (${taxPct}%): ${currencySym}${parsedInvoice.tax.toFixed(2)}`,
+            `TOTAL DUE: ${currencySym}${parsedInvoice.grandTotal.toFixed(2)}`,
+            ...(bizNotes.trim() ? ['', `Terms & Notes: ${bizNotes.trim()}`] : []),
           ].join('\n')
         : docText;
 
@@ -323,6 +352,10 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
         <span><strong>~{metrics.readMin} min</strong> read</span>
         <span>·</span>
         <span><strong>~{metrics.tokens}</strong> LLM tokens</span>
+        <span>·</span>
+        <span>Clarity: <strong>{metrics.readingEase}/100</strong></span>
+        <span>·</span>
+        <span>Passive hits: <strong style={{ color: metrics.passiveHits > 2 ? 'var(--accent)' : 'var(--success)' }}>{metrics.passiveHits}</strong></span>
         {(tool.intentCategory === 'career' || tool.slug.includes('resume')) && (
           <>
             <span>·</span>
@@ -342,6 +375,9 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
             <button type="button" className="pill-btn" style={{ height: 27, fontSize: '0.72rem' }} onClick={() => insertSnippet('> Key note or callout')}>+ Quote</button>
             <button type="button" className="pill-btn" style={{ height: 27, fontSize: '0.72rem' }} onClick={() => applyTransform((s) => s.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EMAIL REDACTED]').replace(/(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{3}\)?[\s-]?)\d{3}[\s-]?\d{4}/g, '[PHONE REDACTED]'))}>
               Scrub Emails/Phones
+            </button>
+            <button type="button" className="pill-btn" style={{ height: 27, fontSize: '0.72rem' }} onClick={() => applyTransform((s) => s.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim())}>
+              Clean Extra Spaces
             </button>
           </div>
           <input
@@ -400,7 +436,7 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
               type="text"
               value={findQuery}
               onChange={(e) => setFindQuery(e.target.value)}
-              placeholder="Find text..."
+              placeholder={findRegex ? 'RegEx pattern...' : 'Find text...'}
               style={{ flex: 1, minWidth: 120, padding: '5px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.78rem' }}
             />
             <input
@@ -410,11 +446,32 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
               placeholder="Replace with..."
               style={{ flex: 1, minWidth: 120, padding: '5px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.78rem' }}
             />
+            <label style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <input type="checkbox" checked={findRegex} onChange={(e) => setFindRegex(e.target.checked)} />
+              RegEx
+            </label>
+            {findQuery && (
+              <span className="mono" style={{ fontSize: '0.71rem', color: 'var(--text-secondary)' }}>
+                {findMatchCount} matches
+              </span>
+            )}
             <button
               type="button"
               className="pill-btn-primary"
               style={{ height: 29, fontSize: '0.73rem' }}
-              onClick={() => findQuery && applyTransform((s) => s.split(findQuery).join(replaceWith))}
+              onClick={() => {
+                if (!findQuery) return;
+                if (findRegex) {
+                  try {
+                    const rx = new RegExp(findQuery, 'g');
+                    applyTransform((s) => s.replace(rx, replaceWith));
+                  } catch {
+                    // ignore invalid regex
+                  }
+                } else {
+                  applyTransform((s) => s.split(findQuery).join(replaceWith));
+                }
+              }}
             >
               Replace All
             </button>
@@ -430,7 +487,33 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
 
       {tab === 'business' && (
         <div className="visual-subtool-panel">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            {(['INVOICE', 'QUOTE', 'PURCHASE ORDER', 'RECEIPT'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={bizKind === k ? 'pill-btn-primary' : 'pill-btn'}
+                style={{ height: 26, fontSize: '0.7rem', padding: '0 8px' }}
+                onClick={() => setBizKind(k)}
+              >
+                {k}
+              </button>
+            ))}
+            <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
+              {(['$', '€', '£', '₹'] as const).map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  className={currencySym === sym ? 'pill-btn-primary' : 'pill-btn'}
+                  style={{ height: 26, fontSize: '0.72rem', padding: '0 8px' }}
+                  onClick={() => setCurrencySym(sym)}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Document #
               <input type="text" value={docNumber} onChange={(e) => setDocNumber(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
@@ -442,6 +525,14 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Bill To (Client)
               <input type="text" value={clientName} onChange={(e) => setClientName(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
+            </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Due Date
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
+            </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Discount (%)
+              <input type="number" min={0} max={90} value={discountPct} onChange={(e) => setDiscountPct(Number(e.target.value) || 0)} style={{ padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }} />
             </label>
             <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
               Tax (%)
@@ -457,10 +548,18 @@ export const DocumentWordStudio: React.FC<DocumentWordStudioProps> = ({
               style={{ width: '100%', padding: 8, borderRadius: 8, background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', fontSize: '0.8rem' }}
             />
           </label>
+          <input
+            type="text"
+            value={bizNotes}
+            onChange={(e) => setBizNotes(e.target.value)}
+            placeholder="Terms & payment notes..."
+            style={{ width: '100%', padding: '6px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.76rem' }}
+          />
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: '0.82rem', fontWeight: 700, padding: '8px 10px', borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
             <span>Items: {parsedInvoice.items.length}</span>
-            <span>Subtotal: ${parsedInvoice.subtotal.toFixed(2)}</span>
-            <span>Total Due: ${parsedInvoice.grandTotal.toFixed(2)}</span>
+            <span>Subtotal: {currencySym}{parsedInvoice.subtotal.toFixed(2)}</span>
+            {discountPct > 0 && <span>Disc: -{currencySym}{parsedInvoice.discountAmt.toFixed(2)}</span>}
+            <span>Total Due: {currencySym}{parsedInvoice.grandTotal.toFixed(2)}</span>
           </div>
         </div>
       )}

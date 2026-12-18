@@ -250,6 +250,92 @@ function applyPixelEffectToCanvas(ctx: CanvasRenderingContext2D, w: number, h: n
   ctx.putImageData(imgData, 0, 0);
 }
 
+function applyToneCurveAndChromaPass(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  opts: {
+    curveShadows: number;
+    curveMids: number;
+    curveHighs: number;
+    warmth: number;
+    chromaKnockout: boolean;
+    chromaTolerance: number;
+  },
+  histCanvas: HTMLCanvasElement | null,
+) {
+  const needsPixelEdit =
+    opts.curveShadows !== 0 ||
+    opts.curveMids !== 0 ||
+    opts.curveHighs !== 0 ||
+    opts.warmth !== 0 ||
+    opts.chromaKnockout;
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  if (needsPixelEdit) {
+    const lut = new Uint8ClampedArray(256);
+    for (let x = 0; x < 256; x++) {
+      const t = x / 255;
+      const wShadow = Math.max(0, 1 - t * 2.2);
+      const wMid = Math.max(0, 1 - Math.abs(t - 0.5) * 2.4);
+      const wHigh = Math.max(0, (t - 0.45) * 2.0);
+      const delta =
+        wShadow * opts.curveShadows +
+        wMid * opts.curveMids +
+        wHigh * opts.curveHighs;
+      lut[x] = Math.max(0, Math.min(255, Math.round(x + delta)));
+    }
+    const keyR = d[0];
+    const keyG = d[1];
+    const keyB = d[2];
+    const warmShift = opts.warmth * 0.65;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = lut[d[i]];
+      let g = lut[d[i + 1]];
+      let b = lut[d[i + 2]];
+      if (warmShift !== 0) {
+        r = Math.max(0, Math.min(255, Math.round(r + warmShift)));
+        b = Math.max(0, Math.min(255, Math.round(b - warmShift)));
+      }
+      if (opts.chromaKnockout) {
+        const dist = Math.abs(r - keyR) + Math.abs(g - keyG) + Math.abs(b - keyB);
+        if (dist <= opts.chromaTolerance * 2.6) {
+          d[i + 3] = 0;
+        }
+      }
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  if (histCanvas) {
+    const bins = new Uint32Array(32);
+    const step = Math.max(4, Math.floor(d.length / (4 * 3200)) * 4);
+    for (let i = 0; i < d.length; i += step) {
+      if (d[i + 3] < 16) continue;
+      const lum = Math.min(31, Math.floor((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 8));
+      bins[lum]++;
+    }
+    const maxBin = Math.max(1, ...Array.from(bins));
+    const hCtx = histCanvas.getContext('2d');
+    if (hCtx) {
+      const hw = histCanvas.width;
+      const hh = histCanvas.height;
+      hCtx.clearRect(0, 0, hw, hh);
+      const bw = hw / 32;
+      for (let i = 0; i < 32; i++) {
+        const barH = Math.max(2, (bins[i] / maxBin) * (hh - 4));
+        hCtx.fillStyle = i < 10 ? '#64748B' : i > 21 ? '#B91C2B' : '#1D1D1F';
+        hCtx.fillRect(i * bw + 0.5, hh - barH, Math.max(1.5, bw - 1), barH);
+      }
+    }
+  }
+}
+
 async function buildIcoFromCanvas(sourceCanvas: HTMLCanvasElement): Promise<Uint8Array> {
   const iconCanvas = document.createElement('canvas');
   iconCanvas.width = 64;
@@ -364,6 +450,14 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
   const [overlayLogoImg, setOverlayLogoImg] = useState<HTMLImageElement | null>(null);
   const [logoScalePct, setLogoScalePct] = useState(18);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const histCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [curveShadows, setCurveShadows] = useState(0);
+  const [curveMids, setCurveMids] = useState(0);
+  const [curveHighs, setCurveHighs] = useState(0);
+  const [warmth, setWarmth] = useState(0);
+  const [chromaKnockout, setChromaKnockout] = useState(false);
+  const [chromaTolerance, setChromaTolerance] = useState(38);
+  const [showThirdsGrid, setShowThirdsGrid] = useState(false);
   const [redactions, setRedactions] = useState<RedactBox[]>([]);
   const [dragLayerId, setDragLayerId] = useState<string | null>(null);
 
@@ -637,6 +731,21 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
       applyPixelEffectToCanvas(ctx, w, h, pixelEffect);
     }
 
+    applyToneCurveAndChromaPass(
+      ctx,
+      w,
+      h,
+      {
+        curveShadows,
+        curveMids,
+        curveHighs,
+        warmth,
+        chromaKnockout,
+        chromaTolerance,
+      },
+      histCanvasRef.current,
+    );
+
     if (frame === 'phone') {
       ctx.strokeStyle = '#1D1D1F';
       ctx.lineWidth = Math.max(8, Math.round(w * 0.018));
@@ -722,6 +831,12 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
     invertPct,
     hueDeg,
     pixelEffect,
+    curveShadows,
+    curveMids,
+    curveHighs,
+    warmth,
+    chromaKnockout,
+    chromaTolerance,
     rotateDeg,
     flipH,
     redactions,
@@ -987,6 +1102,39 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
                 Reset Crop
               </button>
             )}
+            <button
+              type="button"
+              className={showThirdsGrid ? 'pill-btn-primary' : 'pill-btn'}
+              style={{ height: 26, fontSize: '0.71rem' }}
+              onClick={() => setShowThirdsGrid((v) => !v)}
+            >
+              {showThirdsGrid ? 'Grid: ON' : 'Rule of 3rds Grid'}
+            </button>
+            <button
+              type="button"
+              className="pill-btn"
+              style={{ height: 26, fontSize: '0.71rem' }}
+              onClick={() => {
+                setPresetId('og');
+                setBgId('obsidian');
+                setFrame('macos');
+                setPaddingPct(10);
+                setRadiusPct(12);
+                setTextLayers([
+                  {
+                    id: `tpl-${Date.now()}`,
+                    text: 'Ship 100% In Browser · 2027 Ready',
+                    xPct: 0.5,
+                    yPct: 0.86,
+                    sizePx: 42,
+                    color: '#FFFFFF',
+                    font: 'sans',
+                  },
+                ]);
+              }}
+            >
+              Look: 2027 Launch Card
+            </button>
           </div>
         </div>
       )}
@@ -1149,6 +1297,53 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
               Blur ({blurPx}px)
               <input type="range" min={0} max={16} value={blurPx} onChange={(e) => setBlurPx(Number(e.target.value))} />
             </label>
+            <label style={{ fontSize: '0.73rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              Warmth ({warmth > 0 ? `+${warmth}` : warmth})
+              <input type="range" min={-60} max={60} value={warmth} onChange={(e) => setWarmth(Number(e.target.value))} />
+            </label>
+          </div>
+
+          {/* Photopea Tone Curve & Live Luma Histogram + Corner Chroma Knock-Out */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', padding: 8, borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Live Luma Histogram</span>
+              <canvas
+                ref={histCanvasRef}
+                width={176}
+                height={42}
+                style={{ borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}
+              />
+            </div>
+            <div style={{ flex: 1, minWidth: 210, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8 }}>
+              <label style={{ fontSize: '0.71rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                Curve Shadows ({curveShadows})
+                <input type="range" min={-48} max={48} value={curveShadows} onChange={(e) => setCurveShadows(Number(e.target.value))} />
+              </label>
+              <label style={{ fontSize: '0.71rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                Curve Mids ({curveMids})
+                <input type="range" min={-48} max={48} value={curveMids} onChange={(e) => setCurveMids(Number(e.target.value))} />
+              </label>
+              <label style={{ fontSize: '0.71rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                Curve Highs ({curveHighs})
+                <input type="range" min={-48} max={48} value={curveHighs} onChange={(e) => setCurveHighs(Number(e.target.value))} />
+              </label>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <button
+                type="button"
+                className={chromaKnockout ? 'pill-btn-primary' : 'pill-btn'}
+                style={{ height: 27, fontSize: '0.71rem' }}
+                onClick={() => setChromaKnockout((v) => !v)}
+              >
+                {chromaKnockout ? 'Backdrop Knocked Out' : 'Magic Solid BG Cutout'}
+              </button>
+              {chromaKnockout && (
+                <label style={{ fontSize: '0.71rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Tol {chromaTolerance}
+                  <input type="range" min={8} max={90} value={chromaTolerance} onChange={(e) => setChromaTolerance(Number(e.target.value))} />
+                </label>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1324,7 +1519,7 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
       )}
 
       {/* Interactive Live Artboard Stage */}
-      <div className="design-stage-frame">
+      <div className="design-stage-frame" style={{ position: 'relative' }}>
         <canvas
           ref={canvasRef}
           onPointerDown={handleCanvasPointerDown}
@@ -1348,6 +1543,19 @@ export const CanvasDesignStudio: React.FC<CanvasDesignStudioProps> = ({
             cursor: brushMode ? 'crosshair' : textLayers.length > 0 ? 'grab' : 'default',
           }}
         />
+        {showThirdsGrid && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 12,
+              pointerEvents: 'none',
+              border: '1px dashed rgba(185, 28, 43, 0.45)',
+              backgroundImage:
+                'linear-gradient(to right, transparent 33%, rgba(185,28,43,0.3) 33.3%, transparent 33.6%, transparent 66%, rgba(185,28,43,0.3) 66.3%, transparent 66.6%), linear-gradient(to bottom, transparent 33%, rgba(185,28,43,0.3) 33.3%, transparent 33.6%, transparent 66%, rgba(185,28,43,0.3) 66.3%, transparent 66.6%)',
+            }}
+          />
+        )}
       </div>
 
       {/* Export Bar */}

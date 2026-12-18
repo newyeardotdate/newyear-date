@@ -135,7 +135,7 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('newyear-shell-v12');
+    expect(swText).toContain('newyear-shell-v13');
   });
 
   test('opens real Visual PDF Studio on Sign PDF with signature placement and PDF download (no raw JSON)', async ({ page }) => {
@@ -334,5 +334,46 @@ test.describe('newyear.date Zero-Upload & SEO E2E Suite', () => {
     await page.locator('.studio-launcher-grid .studio-launcher-card', { hasText: 'PDF Visual Studio' }).click();
     await page.locator('.studio-rail .rail-item', { hasText: 'Home' }).click();
     await expect(page.getByText(/Jump Back In/i)).toBeVisible({ timeout: 5000 });
+  });
+
+  test('verifies pro differentiator upgrades across all 6 category studios', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+
+    // Photo/Canvas: Tone Curves, Luma Histogram, Magic Solid BG Cutout
+    await page.goto('/tools/photo-editor', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: /Adjust & Filters/i }).click();
+    await expect(page.getByText(/Live Luma Histogram/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Magic Solid BG Cutout/i })).toBeVisible();
+
+    // Media Timeline: Frequency Spectrum & Podcast Voice Enhance
+    await page.goto('/tools/audio-trimmer', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Try Sample Audio/i }).click();
+    await expect(page.getByRole('button', { name: /Frequency Spectrum/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Podcast Voice Enhance/i })).toBeVisible();
+
+    // Data & CSV Studio: Health Profile & Markdown Table converter
+    await page.goto('/tools/csv-chart', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: /Spreadsheet Grid/i }).click();
+    await expect(page.getByText(/Health Profile:/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole('tab', { name: /JSON \/ YAML \/ SQL/i }).click();
+    await expect(page.getByRole('button', { name: /Markdown Table/i })).toBeVisible();
+
+    // Word & Invoice Studio: Clarity Flesch score & Currency Switcher
+    await page.goto('/tools/invoice-generator', { waitUntil: 'networkidle' });
+    await expect(page.getByText(/Clarity:/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /^PURCHASE ORDER$/i })).toBeVisible();
+
+    // PDF Visual Studio: Full-doc Search & Split Each Page (.zip)
+    await page.goto('/tools/pdf-sign', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Try with Sample PDF/i }).click();
+    await page.getByRole('tab', { name: /Pages & Merge/i }).click();
+    await expect(page.getByRole('button', { name: /Split Each Page/i })).toBeVisible({ timeout: 10000 });
+
+    // Utilities & Dev Studio: JWT Inspector, Cron explainer & Wi-Fi QR
+    await page.goto('/tools/loan-calculator', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: /WebCrypto & Dev/i }).click();
+    await expect(page.getByRole('button', { name: /Inspect JWT/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('tab', { name: /QR & Barcode/i }).click();
+    await expect(page.getByRole('button', { name: /Wi-Fi Network QR/i })).toBeVisible();
   });
 });

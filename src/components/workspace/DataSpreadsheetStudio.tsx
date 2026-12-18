@@ -41,7 +41,10 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
       'product,category,sales,price\nPDF Studio,Documents,420,0\nPhotoQuill Canvas,Images,380,0\nMedia Timeline,Audio,295,0\nData Grid,Analytics,340,0',
   );
   const [filterText, setFilterText] = useState('');
-  const [zipEntries, setZipEntries] = useState<{ name: string; bytes: number }[]>([]);
+  const [sortCol, setSortCol] = useState<number | null>(null);
+  const [sortAsc, setSortAsc] = useState(true);
+  const [chartColIdx, setChartColIdx] = useState<number | null>(null);
+  const [zipEntries, setZipEntries] = useState<{ name: string; bytes: number; data: Uint8Array }[]>([]);
   const [fileReport, setFileReport] = useState('');
   const [convertOut, setConvertOut] = useState('');
   const [exportUrl, setExportUrl] = useState<string | null>(null);
@@ -58,7 +61,7 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
     if (first.name.toLowerCase().endsWith('.zip') || first.type.includes('zip')) {
       void first.arrayBuffer().then((buf) => {
         const entries = unzipSync(new Uint8Array(buf));
-        setZipEntries(Object.entries(entries).map(([name, data]) => ({ name, bytes: data.byteLength })));
+        setZipEntries(Object.entries(entries).map(([name, data]) => ({ name, bytes: data.byteLength, data })));
         setTab('archive');
       }).catch(() => {});
       return;
@@ -92,9 +95,31 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
     const delim = lines[0]?.includes('\t') ? '\t' : ',';
     const rows = lines.map((line) => line.split(delim).map((cell) => cell.trim()));
     const headers = rows[0] ?? [];
-    const body = rows.slice(1).filter((r) => !filterText.trim() || r.some((c) => c.toLowerCase().includes(filterText.toLowerCase())));
-    return { headers, body };
-  }, [rawInput, filterText]);
+    const filtered = rows.slice(1).filter((r) => !filterText.trim() || r.some((c) => c.toLowerCase().includes(filterText.toLowerCase())));
+    const body =
+      sortCol === null
+        ? filtered
+        : [...filtered].sort((a, b) => {
+            const av = a[sortCol] ?? '';
+            const bv = b[sortCol] ?? '';
+            const an = Number(av);
+            const bn = Number(bv);
+            const cmp = !Number.isNaN(an) && !Number.isNaN(bn) && av !== '' && bv !== '' ? an - bn : av.localeCompare(bv);
+            return sortAsc ? cmp : -cmp;
+          });
+    const seen = new Set<string>();
+    let dupes = 0;
+    let emptyCells = 0;
+    for (const r of rows.slice(1)) {
+      const key = r.join('\0');
+      if (seen.has(key)) dupes++;
+      else seen.add(key);
+      for (let i = 0; i < headers.length; i++) {
+        if (!r[i]) emptyCells++;
+      }
+    }
+    return { headers, body, totalRows: rows.length - 1, dupes, emptyCells };
+  }, [rawInput, filterText, sortCol, sortAsc]);
 
   const numericStats = useMemo(() => {
     const nums = rawInput.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
@@ -115,20 +140,34 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
     };
   }, [rawInput]);
 
+  const numericCols = useMemo(
+    () =>
+      tableData.headers
+        .map((h, idx) => ({
+          idx,
+          name: h || `Col ${idx + 1}`,
+          isNum: tableData.body.some((r) => /^-?\d+(\.\d+)?$/.test(r[idx] || '')),
+        }))
+        .filter((c) => c.isNum),
+    [tableData],
+  );
+
   const chartBars = useMemo(() => {
-    const rows = tableData.body.slice(0, 10);
-    const numColIdx = tableData.headers.findIndex((_, idx) => rows.some((r) => /^-?\d+(\.\d+)?$/.test(r[idx] || '')));
-    if (numColIdx === -1) return [];
-    const values = rows.map((r) => Number(r[numColIdx]) || 0);
+    const rows = tableData.body.slice(0, 12);
+    const pickedIdx = chartColIdx !== null && numericCols.some((c) => c.idx === chartColIdx)
+      ? chartColIdx
+      : numericCols[0]?.idx ?? -1;
+    if (pickedIdx === -1) return [];
+    const values = rows.map((r) => Number(r[pickedIdx]) || 0);
     const maxVal = Math.max(1, ...values.map(Math.abs));
     return rows.map((r, i) => ({
       label: (r[0] || `Row ${i + 1}`).slice(0, 14),
       val: values[i],
       pct: Math.round((Math.abs(values[i]) / maxVal) * 100),
     }));
-  }, [tableData]);
+  }, [tableData, numericCols, chartColIdx]);
 
-  const runConvert = (target: 'json' | 'yaml' | 'sql' | 'csv' | 'mock') => {
+  const runConvert = (target: 'json' | 'yaml' | 'sql' | 'csv' | 'mock' | 'md' | 'ts') => {
     if (target === 'mock') {
       const sample = Array.from({ length: 8 }, (_, i) => `${i + 1},User ${i + 1},user${i + 1}@example.com,${Math.round(100 + Math.random() * 900)}`).join('\n');
       setRawInput(`id,name,email,score\n${sample}`);
@@ -158,6 +197,22 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
     if (target === 'yaml') {
       const objs = tableData.body.map((r) => Object.fromEntries(tableData.headers.map((h, i) => [h, r[i] ?? ''])));
       setConvertOut(jsonToYaml(JSON.stringify(objs)));
+      return;
+    }
+    if (target === 'md') {
+      const hdr = `| ${tableData.headers.join(' | ')} |`;
+      const sep = `| ${tableData.headers.map(() => '---').join(' | ')} |`;
+      const rows = tableData.body.map((r) => `| ${tableData.headers.map((_, i) => r[i] ?? '').join(' | ')} |`);
+      setConvertOut([hdr, sep, ...rows].join('\n'));
+      return;
+    }
+    if (target === 'ts') {
+      const fields = tableData.headers.map((h, i) => {
+        const key = (h || `col${i + 1}`).replace(/[^a-zA-Z0-9_]/g, '_');
+        const allNum = tableData.body.length > 0 && tableData.body.every((r) => !r[i] || /^-?\d+(\.\d+)?$/.test(r[i]));
+        return `  ${key}: ${allNum ? 'number' : 'string'};`;
+      });
+      setConvertOut(`export interface DataRow {\n${fields.join('\n')}\n}`);
       return;
     }
     const sqlLines = tableData.body.map(
@@ -261,11 +316,32 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
               Generate Mock Rows
             </button>
           </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '5px 8px', borderRadius: 7, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            <span><strong>Health Profile:</strong> {Math.max(0, tableData.totalRows)} rows × {tableData.headers.length} cols</span>
+            <span>Missing cells: <strong style={{ color: tableData.emptyCells > 0 ? 'var(--accent)' : 'var(--success)' }}>{tableData.emptyCells}</strong></span>
+            <span>Duplicates: <strong style={{ color: tableData.dupes > 0 ? 'var(--accent)' : 'var(--success)' }}>{tableData.dupes}</strong></span>
+            <span style={{ marginLeft: 'auto' }}>Click any header to sort</span>
+          </div>
           <div className="csv-table-wrap">
             <table className="csv-table">
               <thead>
                 <tr>
-                  {tableData.headers.map((h, i) => <th key={i}>{h}</th>)}
+                  {tableData.headers.map((h, i) => (
+                    <th
+                      key={i}
+                      style={{ cursor: 'pointer', userSelect: 'none' }}
+                      onClick={() => {
+                        if (sortCol === i) setSortAsc((v) => !v);
+                        else {
+                          setSortCol(i);
+                          setSortAsc(true);
+                        }
+                      }}
+                      title="Click to sort column"
+                    >
+                      {h} {sortCol === i ? (sortAsc ? '↑' : '↓') : ''}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -282,6 +358,25 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
 
       {tab === 'chart' && (
         <div className="visual-subtool-panel">
+          {numericCols.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: '0.73rem', fontWeight: 700 }}>Plot Metric:</span>
+              {numericCols.map((c) => {
+                const activeIdx = chartColIdx !== null && numericCols.some((x) => x.idx === chartColIdx) ? chartColIdx : numericCols[0].idx;
+                return (
+                  <button
+                    key={c.idx}
+                    type="button"
+                    className={activeIdx === c.idx ? 'pill-btn-primary' : 'pill-btn'}
+                    style={{ height: 25, fontSize: '0.71rem', padding: '0 8px' }}
+                    onClick={() => setChartColIdx(c.idx)}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {numericStats && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.76rem' }}>
               <span>Count: <strong>{numericStats.count}</strong></span>
@@ -316,6 +411,8 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
             <button type="button" className="pill-btn-primary" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => runConvert('json')}>To JSON</button>
             <button type="button" className="pill-btn" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => runConvert('yaml')}>To YAML</button>
             <button type="button" className="pill-btn" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => runConvert('sql')}>To SQL Inserts</button>
+            <button type="button" className="pill-btn" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => runConvert('md')}>Markdown Table</button>
+            <button type="button" className="pill-btn" style={{ height: 28, fontSize: '0.72rem' }} onClick={() => runConvert('ts')}>TypeScript Type</button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
             <textarea rows={6} value={rawInput} onChange={(e) => setRawInput(e.target.value)} className="mono" style={{ padding: 8, borderRadius: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', fontSize: '0.75rem' }} />
@@ -331,9 +428,27 @@ export const DataSpreadsheetStudio: React.FC<DataSpreadsheetStudioProps> = ({
             <div style={{ fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <strong>Archive Contents ({zipEntries.length} files):</strong>
               {zipEntries.slice(0, 25).map((e) => (
-                <div key={e.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', borderBottom: '1px solid var(--border-subtle)' }}>
-                  <span>{e.name}</span>
-                  <span className="mono">{(e.bytes / 1024).toFixed(1)} KB</span>
+                <div key={e.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '4px 6px', borderBottom: '1px solid var(--border-subtle)' }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                    <span className="mono">{(e.bytes / 1024).toFixed(1)} KB</span>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      style={{ height: 22, fontSize: '0.68rem', padding: '0 7px' }}
+                      onClick={() => {
+                        const blob = new Blob([e.data as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' });
+                        const dlUrl = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = dlUrl;
+                        a.download = e.name.split('/').pop() || e.name;
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+                      }}
+                    >
+                      Extract
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
